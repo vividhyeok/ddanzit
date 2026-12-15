@@ -1,0 +1,17 @@
+html {
+  -webkit-text-size-adjust:100%;
+  text-size-adjust:100%
+}
+body {
+  min-width:280px
+}
+img,svg {
+  vertical-align:middle
+}
+button {
+  -webkit-tap-highlight-color:transparent
+}
+input,select {
+  color:inherit
+}
+

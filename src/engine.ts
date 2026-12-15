@@ -1,0 +1,665 @@
+// Original Canvas2D implementations. All state is ephemeral; no telemetry or persistence.
+export type Point = {
+    x: number;
+    y: number;
+};
+type Particle = Point & {
+    vx: number;
+    vy: number;
+    ox: number;
+    oy: number;
+    r: number;
+    color: string;
+    life: number;
+};
+const TAU = Math.PI * 2;
+const colors = ['#92bdb2', '#c4a8cc', '#e5b684', '#a4b7da', '#e2c7b5'];
+const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n));
+export function createEngine(canvas: HTMLCanvasElement, key: string, reduced: boolean, onTone: (x: number) => void) {
+    const ctx = canvas.getContext('2d');
+    if (!ctx)
+        return { dispose() { } };
+    const c = ctx;
+    let w = 0, h = 0, raf = 0, last = 0, t = 0, down = false, p: Point = { x: -1000, y: -1000 }, prev = { ...p }, drag = -1, disposed = false, keyboardItem = 0, leafX = 0, leafY = 0;
+    let particles: Particle[] = [], marks: {
+        a: Point;
+        b: Point;
+        life: number;
+        color: string;
+    }[] = [], rings: {
+        x: number;
+        y: number;
+        r: number;
+        life: number;
+    }[] = [], wipes: Point[] = [];
+    let grid = new Uint8Array(1), gw = 1, gh = 1;
+    const frost = document.createElement('canvas');
+    const fc = frost.getContext('2d')!;
+    const id = key.replace(/^(toy|creative|rest)-/, '');
+    const rng = (a: number, b: number) => a + Math.random() * (b - a);
+    const particle = (x: number, y: number, r = 2): Particle => ({ x, y, ox: x, oy: y, vx: 0, vy: 0, r, color: colors[Math.floor(Math.random() * colors.length)], life: 1 });
+    function setup() {
+        const rect = canvas.getBoundingClientRect();
+        w = rect.width;
+        h = rect.height;
+        const d = Math.min(devicePixelRatio || 1, 1.7);
+        canvas.width = Math.round(w * d);
+        canvas.height = Math.round(h * d);
+        c.setTransform(d, 0, 0, d, 0, 0);
+        particles = [];
+        rings = [];
+        marks = [];
+        wipes = [];
+        leafX = w * .62;
+        leafY = h * .42;
+        if (id === 'window') {
+            frost.width = canvas.width;
+            frost.height = canvas.height;
+            fc.setTransform(d, 0, 0, d, 0, 0);
+            fc.globalCompositeOperation = 'source-over';
+            fc.fillStyle = '#d5ded9';
+            fc.fillRect(0, 0, w, h);
+        }
+        gw = Math.max(1, Math.floor(w / 4));
+        gh = Math.max(1, Math.floor(h / 4));
+        grid = new Uint8Array(gw * gh);
+        if (id === 'particles')
+            for (let i = 0; i < 650; i++) {
+                const z = 1 - 2 * (i + .5) / 650;
+                const a = i * 2.399963;
+                const rr = Math.sqrt(1 - z * z) * Math.min(w * .32, h * .29);
+                const q = particle(w / 2 + Math.cos(a) * rr, h * .48 + z * Math.min(w * .32, h * .29), rng(.8, 2));
+                q.oy = q.y;
+                q.life = Math.sin(a);
+                particles.push(q);
+            }
+        if (['boids', 'magnet', 'bubble', 'rain', 'stars'].includes(id))
+            for (let i = 0; i < (id === 'stars' ? 130 : id === 'bubble' ? 18 : 65); i++) {
+                const q = particle(rng(10, w - 10), rng(0, h), id === 'bubble' ? rng(14, 37) : id === 'rain' ? rng(2, 6) : rng(1, 3));
+                q.vx = rng(-1, 1);
+                q.vy = rng(-1, 1);
+                particles.push(q);
+            }
+        if (id === 'cloth')
+            for (let y = 0; y < 17; y++)
+                for (let x = 0; x < 23; x++)
+                    particles.push(particle(w * .14 + x * w * .72 / 22, h * .24 + y * h * .43 / 16));
+        if (id === 'hue')
+            for (const n of [0, 4, 2, 5, 1, 3]) {
+                const q = particle(w / 2 - 100 + particles.length * 40, h / 2, 18);
+                q.life = n;
+                particles.push(q);
+            }
+        if (id === 'island')
+            for (let i = 0; i < 9; i++) {
+                const q = particle(w * .25 + (i % 3) * w * .25, h * .4 + Math.floor(i / 3) * h * .1, 18);
+                q.life = i % 3;
+                particles.push(q);
+            }
+        if (id === 'stones')
+            for (let i = 0; i < 7; i++)
+                particles.push(particle(w * .24 + (i % 3) * w * .26, h * .55 + Math.floor(i / 3) * 45, 23 - i));
+        if (id === 'puzzle')
+            for (let i = 0; i < 6; i++) {
+                const q = particle(w * .27 + (i % 2) * w * .46, h * .35 + Math.floor(i / 2) * h * .16, 35);
+                q.life = i;
+                particles.push(q);
+            }
+        draw(0);
+    }
+    function circle(x: number, y: number, r: number, fill: string) { c.beginPath(); c.arc(x, y, Math.max(.1, r), 0, TAU); c.fillStyle = fill; c.fill(); }
+    function landscape() {
+        const g = c.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0, '#cfddd9');
+        g.addColorStop(.65, '#e8d9c2');
+        g.addColorStop(1, '#8fa79c');
+        c.fillStyle = g;
+        c.fillRect(0, 0, w, h);
+        circle(w * .72, h * .29, w * .08, '#f8eccf');
+        for (let j = 0; j < 4; j++) {
+            c.beginPath();
+            c.moveTo(0, h);
+            for (let x = 0; x <= w + 10; x += 10)
+                c.lineTo(x, h * (.58 + j * .09) + Math.sin(x / w * 4 + j * 2) * h * .065);
+            c.lineTo(w, h);
+            c.fillStyle = ['#a8b9a6', '#819e8d', '#5c8276', '#3b645e'][j];
+            c.fill();
+        }
+    }
+    function input(e: PointerEvent) { const r = canvas.getBoundingClientRect(); p = { x: e.clientX - r.left, y: e.clientY - r.top }; }
+    function begin(e: PointerEvent) {
+        if (!e.isPrimary || disposed)
+            return;
+        down = true;
+        input(e);
+        prev = { ...p };
+        canvas.setPointerCapture(e.pointerId);
+        if (['hue', 'island', 'stones', 'puzzle', 'cloth'].includes(id)) {
+            let best = 65;
+            drag = -1;
+            particles.forEach((q, i) => { const d = Math.hypot(q.x - p.x, q.y - p.y); if (d < best) {
+                best = d;
+                drag = i;
+            } });
+        }
+        if (['ripple', 'tone', 'leaf'].includes(id))
+            rings.push({ ...p, r: 2, life: 1 });
+        if (id === 'tone')
+            onTone(p.x / w);
+        if (id === 'bubble')
+            particles = particles.filter(q => Math.hypot(q.x - p.x, q.y - p.y) > q.r + 8);
+        if (id === 'orbit' && particles.length < 16) {
+            const q = particle(p.x, p.y, rng(3, 7));
+            q.vx = -(p.y - h / 2) * .005;
+            q.vy = (p.x - w / 2) * .005;
+            particles.push(q);
+        }
+        if (id === 'crystal' && particles.length < 12) {
+            const q = particle(p.x, p.y);
+            q.life = 0;
+            particles.push(q);
+        }
+        if (id === 'cloud' && particles.length === 0) {
+            const q = particle(w * .5, h * .45, 50);
+            q.vx = (p.x - w / 2) * .02 + 1;
+            particles.push(q);
+        }
+        interact();
+        draw(1);
+    }
+    function move(e: PointerEvent) { if (!down || !e.isPrimary)
+        return; prev = { ...p }; input(e); interact(); if (reduced)
+        draw(1); }
+    function end(e: PointerEvent) {
+        down = false;
+        if (canvas.hasPointerCapture(e.pointerId))
+            canvas.releasePointerCapture(e.pointerId);
+        if (id === 'hue' && drag >= 0) {
+            const target = clamp(Math.round((p.x - (w / 2 - 100)) / 40), 0, 5);
+            const q = particles[drag];
+            const other = particles[target];
+            const val = q.life;
+            q.life = other.life;
+            other.life = val;
+            particles.forEach((v, i) => { v.x = w / 2 - 100 + i * 40; v.y = h / 2; });
+        }
+        if (id === 'puzzle' && drag >= 0) {
+            const q = particles[drag];
+            const tx = w / 2 - 40 + (q.life % 2) * 80, ty = h / 2 - 80 + Math.floor(q.life / 2) * 80;
+            if (Math.hypot(q.x - tx, q.y - ty) < 55) {
+                q.x = tx;
+                q.y = ty;
+            }
+        }
+        drag = -1;
+        if (reduced)
+            draw(0);
+    }
+    function interact() {
+        if (['vanish', 'kaleido'].includes(id)) {
+            marks.push({ a: { ...prev }, b: { ...p }, life: 1, color: colors[Math.floor((t * .15) % colors.length)] });
+            if (marks.length > 1800)
+                marks.shift();
+        }
+        if (id === 'window') {
+            fc.save();
+            fc.globalCompositeOperation = 'destination-out';
+            fc.beginPath();
+            fc.arc(p.x, p.y, 33, 0, TAU);
+            fc.fill();
+            fc.restore();
+        }
+        if (id === 'fluid')
+            for (let i = 0; i < 7; i++) {
+                if (particles.length > 650)
+                    particles.shift();
+                const q = particle(p.x + rng(-9, 9), p.y + rng(-9, 9), rng(10, 26));
+                q.vx = (p.x - prev.x) * .2 + rng(-.7, .7);
+                q.vy = (p.y - prev.y) * .2 + rng(-.7, .7);
+                q.color = `hsla(${(t * 9 + p.x * .2) % 360},48%,68%,.075)`;
+                particles.push(q);
+            }
+        if (id === 'sand')
+            for (let i = 0; i < 14; i++) {
+                const x = clamp(Math.floor(p.x / 4) + Math.floor(rng(-4, 5)), 0, gw - 1), y = clamp(Math.floor(p.y / 4) + Math.floor(rng(-3, 3)), 0, gh - 1);
+                grid[y * gw + x] = 1 + Math.floor(rng(0, 4));
+            }
+        if (['island', 'stones', 'puzzle', 'hue'].includes(id) && drag >= 0) {
+            particles[drag].x = p.x;
+            particles[drag].y = p.y;
+        }
+        if (id === 'rain')
+            particles.forEach(q => { if (Math.abs(q.x - p.x) < 20 && Math.abs(q.y - p.y) < 65) {
+                q.x = p.x;
+                q.vy += .8;
+            } });
+        if (id === 'bubble')
+            particles = particles.filter(q => Math.hypot(q.x - p.x, q.y - p.y) > q.r + 8);
+        if (id === 'leaf' && down) {
+            leafX += (p.x - leafX) * .04;
+            leafY += (p.y - leafY) * .04;
+        }
+        if (['ripple', 'leaf'].includes(id) && Math.hypot(p.x - prev.x, p.y - prev.y) > 9 && rings.length < 45)
+            rings.push({ ...p, r: 2, life: 1 });
+    }
+    function draw(dt: number) {
+        if (!w || !h)
+            return;
+        c.globalCompositeOperation = 'source-over';
+        c.globalAlpha = 1;
+        const dark = ['particles', 'fluid', 'boids', 'orbit', 'aurora', 'stars', 'tone', 'kaleido', 'crystal'].includes(id);
+        c.fillStyle = dark ? '#172729' : '#ecece2';
+        c.fillRect(0, 0, w, h);
+        if (id === 'particles') {
+            const glow = c.createRadialGradient(w / 2, h * .48, 5, w / 2, h * .48, w * .5);
+            glow.addColorStop(0, '#304848');
+            glow.addColorStop(1, '#172729');
+            c.fillStyle = glow;
+            c.fillRect(0, 0, w, h);
+            particles.forEach(q => { const tx = q.ox + Math.sin(t * .16 + q.life) * 7, ty = q.oy; let ax = (tx - q.x) * .012, ay = (ty - q.y) * .012; const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy); if (down && d < 95) {
+                ax += dx / (d + 1) * 1.8;
+                ay += dy / (d + 1) * 1.8;
+            } q.vx = (q.vx + ax * dt) * .94; q.vy = (q.vy + ay * dt) * .94; q.x += q.vx * dt; q.y += q.vy * dt; circle(q.x, q.y, q.r, q.life > 0 ? '#b5cfbf' : '#688f89'); });
+        }
+        else if (id === 'fluid') {
+            particles = particles.filter(q => q.life > .01);
+            particles.forEach(q => { q.vx += Math.sin(q.y * .015 + t) * .012 * dt; q.vy += Math.cos(q.x * .015 - t) * .012 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= .995; q.vy *= .995; q.r += .12 * dt; q.life -= dt * .0018; c.globalAlpha = q.life; circle(q.x, q.y, q.r, q.color); });
+            c.globalAlpha = 1;
+            if (!particles.length) {
+                const g = c.createRadialGradient(w * .5, h * .48, 10, w * .5, h * .48, w * .32);
+                g.addColorStop(0, '#5c788033');
+                g.addColorStop(1, '#172729');
+                c.fillStyle = g;
+                c.fillRect(0, 0, w, h);
+            }
+        }
+        else if (['ripple', 'leaf'].includes(id)) {
+            const g = c.createLinearGradient(0, 0, w, h);
+            g.addColorStop(0, '#b9d1c3');
+            g.addColorStop(1, '#527d78');
+            c.fillStyle = g;
+            c.fillRect(0, 0, w, h);
+            for (let y = 10; y < h; y += 17) {
+                c.beginPath();
+                for (let x = 0; x <= w; x += 8) {
+                    const v = Math.sin(x * .022 + t * .3 + y * .04) * 3 + rings.reduce((a, r) => a + Math.sin(Math.hypot(x - r.x, y - r.y) * .09 - r.r * .09) * r.life * 3, 0);
+                    c.lineTo(x, y + v);
+                }
+                c.strokeStyle = '#e6f1db20';
+                c.stroke();
+            }
+            rings = rings.filter(r => r.life > 0);
+            rings.forEach(r => { r.r += 1.5 * dt; r.life -= .004 * dt; c.beginPath(); c.ellipse(r.x, r.y, r.r, r.r * .45, 0, 0, TAU); c.strokeStyle = `rgba(235,246,217,${r.life * .55})`; c.lineWidth = 1; c.stroke(); });
+            c.save();
+            c.translate(leafX + Math.sin(t * .2) * 8, leafY + Math.sin(t * .3) * 4);
+            c.rotate(-.45);
+            c.beginPath();
+            c.ellipse(0, 0, 14, 29, .3, 0, TAU);
+            c.fillStyle = '#c6b474';
+            c.fill();
+            c.beginPath();
+            c.moveTo(-7, -26);
+            c.lineTo(10, 30);
+            c.strokeStyle = '#8f8756';
+            c.stroke();
+            c.restore();
+        }
+        else if (id === 'sand') {
+            if (down && dt)
+                interact();
+            for (let y = gh - 2; y >= 0; y--)
+                for (let k = 0; k < gw; k++) {
+                    const x = (y % 2 ? k : gw - k - 1), i = y * gw + x;
+                    if (grid[i]) {
+                        let nx = x;
+                        if (grid[i + gw]) {
+                            const dir = Math.random() > .5 ? 1 : -1;
+                            nx = x + dir;
+                            if (nx < 0 || nx >= gw || grid[(y + 1) * gw + nx])
+                                nx = x - dir;
+                        }
+                        if (nx >= 0 && nx < gw && !grid[(y + 1) * gw + nx]) {
+                            grid[(y + 1) * gw + nx] = grid[i];
+                            grid[i] = 0;
+                        }
+                    }
+                }
+            for (let i = 0; i < grid.length; i++)
+                if (grid[i]) {
+                    c.fillStyle = ['', '#bd996b', '#cfb184', '#d8c096', '#ac8b64'][grid[i]];
+                    c.fillRect((i % gw) * 4, Math.floor(i / gw) * 4, 4, 4);
+                }
+        }
+        else if (id === 'cloth') {
+            particles.forEach((q, i) => { const targetX = q.ox + Math.sin(t * .7 + i * .09) * 4, targetY = q.oy + Math.sin(t * .5 + i * .1) * 6; q.vx = (q.vx + (targetX - q.x) * .025 * dt) * .87; q.vy = (q.vy + (targetY - q.y) * .025 * dt) * .87; q.x += q.vx * dt; q.y += q.vy * dt; });
+            if (down && drag >= 0) {
+                particles[drag].x = p.x;
+                particles[drag].y = p.y;
+            }
+            for (let iteration = 0; iteration < 3; iteration++)
+                particles.forEach((q, i) => { for (const j of [i % 23 < 22 ? i + 1 : -1, i + 23])
+                    if (j >= 0 && j < particles.length) {
+                        const b = particles[j], dx = b.x - q.x, dy = b.y - q.y, dist = Math.hypot(dx, dy) || 1, rest = j === i + 1 ? w * .72 / 22 : h * .43 / 16, f = (dist - rest) / dist * .4;
+                        if (i !== drag) {
+                            q.x += dx * f;
+                            q.y += dy * f;
+                        }
+                        if (j !== drag) {
+                            b.x -= dx * f;
+                            b.y -= dy * f;
+                        }
+                    } });
+            for (let y = 0; y < 16; y++) {
+                c.beginPath();
+                for (let x = 0; x < 23; x++) {
+                    const q = particles[y * 23 + x];
+                    c.lineTo(q.x, q.y);
+                }
+                for (let x = 22; x >= 0; x--) {
+                    const q = particles[(y + 1) * 23 + x];
+                    c.lineTo(q.x, q.y);
+                }
+                c.closePath();
+                c.fillStyle = `hsl(${145 + y * 2},20%,${38 + y * 2}%)`;
+                c.fill();
+                c.strokeStyle = '#d7e8d240';
+                c.stroke();
+            }
+        }
+        else if (id === 'boids') {
+            particles.forEach(q => { let ax = 0, ay = 0, n = 0, vx = 0, vy = 0, cx = 0, cy = 0; particles.forEach(b => { if (q === b)
+                return; const d = Math.hypot(q.x - b.x, q.y - b.y); if (d < 75) {
+                n++;
+                cx += b.x;
+                cy += b.y;
+                vx += b.vx;
+                vy += b.vy;
+                if (d < 22) {
+                    ax += (q.x - b.x) / (d * d + 1) * .9;
+                    ay += (q.y - b.y) / (d * d + 1) * .9;
+                }
+            } }); if (n) {
+                ax += (cx / n - q.x) * .0007 + (vx / n - q.vx) * .025;
+                ay += (cy / n - q.y) * .0007 + (vy / n - q.vy) * .025;
+            } if (down) {
+                const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy);
+                if (d < 110) {
+                    ax += dx / (d + 1) * .15;
+                    ay += dy / (d + 1) * .15;
+                }
+            } q.vx = clamp(q.vx + ax * dt, -1.8, 1.8); q.vy = clamp(q.vy + ay * dt, -1.8, 1.8); q.x = (q.x + q.vx * dt + w) % w; q.y = (q.y + q.vy * dt + h) % h; c.save(); c.translate(q.x, q.y); c.rotate(Math.atan2(q.vy, q.vx)); c.beginPath(); c.moveTo(-5, -3); c.lineTo(3, 0); c.lineTo(-5, 3); c.strokeStyle = '#bdd1bb'; c.stroke(); c.restore(); });
+        }
+        else if (id === 'orbit') {
+            circle(w / 2, h / 2, 12, '#e5c599');
+            particles.forEach(q => { const dx = w / 2 - q.x, dy = h / 2 - q.y, d = Math.max(35, Math.hypot(dx, dy)); q.vx = clamp(q.vx + dx / d * .025 * dt, -3, 3); q.vy = clamp(q.vy + dy / d * .025 * dt, -3, 3); q.x += q.vx * dt; q.y += q.vy * dt; if (q.x < 0 || q.x > w)
+                q.vx *= -.8; if (q.y < 0 || q.y > h)
+                q.vy *= -.8; circle(q.x, q.y, q.r, q.color); });
+            for (let i = particles.length - 1; i >= 0; i--)
+                for (let j = 0; j < i; j++)
+                    if (Math.hypot(particles[i].x - particles[j].x, particles[i].y - particles[j].y) < particles[i].r + particles[j].r) {
+                        particles[j].r = Math.min(14, Math.hypot(particles[j].r, particles[i].r));
+                        particles.splice(i, 1);
+                        break;
+                    }
+        }
+        else if (id === 'magnet') {
+            particles.forEach(q => { const tx = down ? p.x : q.ox, ty = down ? p.y : q.oy, dx = tx - q.x, dy = ty - q.y; q.vx = (q.vx + dx * .002 * dt) * .94; q.vy = (q.vy + dy * .002 * dt) * .94; q.x += q.vx * dt; q.y += q.vy * dt; c.save(); c.translate(q.x, q.y); c.rotate(Math.atan2(dy, dx)); c.fillStyle = '#6c8e83'; c.fillRect(-7, -2, 14, 4); c.restore(); });
+        }
+        else if (id === 'bubble') {
+            particles.forEach(q => { q.y -= .15 * dt; q.x += Math.sin(t * .4 + q.ox) * .12 * dt; if (q.y < -q.r)
+                q.y = h + q.r; const g = c.createRadialGradient(q.x - q.r * .3, q.y - q.r * .3, 1, q.x, q.y, q.r); g.addColorStop(0, '#ffffff80'); g.addColorStop(.8, '#d4d8e010'); g.addColorStop(1, '#94afb380'); circle(q.x, q.y, q.r, g as unknown as string); c.beginPath(); c.arc(q.x - 2, q.y - 2, q.r * .8, 3.6, 4.8); c.strokeStyle = '#ffffffc0'; c.lineWidth = 2; c.stroke(); });
+        }
+        else if (id === 'rain') {
+            landscape();
+            c.fillStyle = '#dce8e7a0';
+            c.fillRect(0, 0, w, h);
+            particles.forEach(q => { q.vy = Math.min(2, q.vy + .008 * q.r * dt); q.y += Math.max(0, q.vy) * dt; if (q.y > h) {
+                q.y = -10;
+                q.x = rng(0, w);
+                q.vy = 0;
+            } c.beginPath(); c.ellipse(q.x, q.y, q.r * .7, q.r * 1.3, 0, 0, TAU); c.fillStyle = '#f2f8f575'; c.fill(); c.strokeStyle = '#5d817d70'; c.stroke(); });
+            for (let i = particles.length - 1; i >= 0; i--)
+                for (let j = 0; j < i; j++)
+                    if (Math.hypot(particles[i].x - particles[j].x, particles[i].y - particles[j].y) < particles[i].r + particles[j].r) {
+                        particles[j].r = Math.min(12, Math.hypot(particles[i].r, particles[j].r));
+                        particles[j].vy += .1;
+                        particles[i].x = rng(0, w);
+                        particles[i].y = -20;
+                        particles[i].r = rng(2, 4);
+                    }
+        }
+        else if (id === 'crystal') {
+            particles.forEach(q => { q.life = Math.min(1, q.life + dt * .006); c.save(); c.translate(q.x, q.y); c.strokeStyle = '#b8d6ce'; c.lineWidth = 1; for (let k = 0; k < 6; k++) {
+                c.rotate(TAU / 6);
+                c.beginPath();
+                c.moveTo(0, 0);
+                c.lineTo(0, -70 * q.life);
+                for (let j = 1; j < 5; j++) {
+                    const y = -j * 13 * q.life;
+                    c.moveTo(0, y);
+                    c.lineTo(-j * 4 * q.life, y - 12 * q.life);
+                    c.moveTo(0, y);
+                    c.lineTo(j * 4 * q.life, y - 12 * q.life);
+                }
+                c.stroke();
+            } c.restore(); });
+        }
+        else if (id === 'aurora') {
+            for (let j = 0; j < 32; j++) {
+                c.beginPath();
+                for (let x = 0; x <= w; x += 6) {
+                    const y = h * .45 + Math.sin(x * .009 + t * .13 + j * .03) * h * .15 + Math.cos(x * .018 - j * .06) * 22 + (down ? Math.exp(-Math.pow((x - p.x) / 100, 2)) * (p.y - h * .5) * .5 : 0);
+                    c.lineTo(x, y + j * 2);
+                }
+                c.strokeStyle = `hsla(${145 + j * 2},38%,68%,${.06 + Math.sin(j / 32 * Math.PI) * .18})`;
+                c.lineWidth = 2;
+                c.stroke();
+            }
+        }
+        else if (['vanish', 'kaleido'].includes(id)) {
+            marks = marks.filter(m => m.life > 0);
+            marks.forEach(m => { m.life -= dt / (60 * 9); c.globalAlpha = m.life; c.strokeStyle = m.color; c.lineWidth = 2.5; c.lineCap = 'round'; const count = id === 'kaleido' ? 12 : 1; for (let i = 0; i < count; i++) {
+                c.save();
+                if (count > 1) {
+                    c.translate(w / 2, h / 2);
+                    c.rotate(Math.floor(i / 2) * TAU / 6);
+                    c.scale(i % 2 ? -1 : 1, 1);
+                    c.translate(-w / 2, -h / 2);
+                }
+                c.beginPath();
+                c.moveTo(m.a.x, m.a.y);
+                c.lineTo(m.b.x, m.b.y);
+                c.stroke();
+                c.restore();
+            } });
+            c.globalAlpha = 1;
+        }
+        else if (id === 'window') {
+            landscape();
+            c.drawImage(frost, 0, 0, w, h);
+        }
+        else if (id === 'hue') {
+            particles.forEach((q, i) => { c.fillStyle = `hsl(${150 + q.life * 13},25%,${38 + q.life * 6}%)`; c.beginPath(); c.roundRect(q.x - 18, q.y - 72, 36, 144, 10); c.fill(); if (i === drag) {
+                c.strokeStyle = '#fff';
+                c.lineWidth = 2;
+                c.stroke();
+            } });
+        }
+        else if (id === 'island') {
+            c.fillStyle = '#cbded7';
+            c.fillRect(0, 0, w, h);
+            c.beginPath();
+            c.ellipse(w * .5, h * .52, w * .4, h * .22, 0, 0, TAU);
+            c.fillStyle = '#d9d2a8';
+            c.fill();
+            particles.forEach(q => { if (q.life === 0) {
+                c.fillStyle = '#7f6c50';
+                c.fillRect(q.x - 3, q.y, 6, 25);
+                circle(q.x, q.y - 8, 18, '#648674');
+                circle(q.x - 8, q.y, 13, '#749783');
+            }
+            else if (q.life === 1) {
+                c.beginPath();
+                c.ellipse(q.x, q.y, 18, 12, -.2, 0, TAU);
+                c.fillStyle = '#9caaa1';
+                c.fill();
+            }
+            else {
+                c.strokeStyle = '#708b68';
+                c.beginPath();
+                c.moveTo(q.x, q.y + 18);
+                c.lineTo(q.x, q.y);
+                c.stroke();
+                for (let k = 0; k < 5; k++)
+                    circle(q.x + Math.cos(k * TAU / 5) * 7, q.y + Math.sin(k * TAU / 5) * 7, 5, '#d6a394');
+                circle(q.x, q.y, 4, '#ebd69c');
+            } });
+        }
+        else if (id === 'stones') {
+            c.fillStyle = '#d4d6c7';
+            c.fillRect(0, h * .83, w, h * .17);
+            particles.forEach((q, i) => { if (i !== drag) {
+                q.vy += .12 * dt;
+                q.y += q.vy * dt;
+                const floor = h * .83 - q.r * .6;
+                if (q.y > floor) {
+                    q.y = floor;
+                    q.vy = 0;
+                }
+                particles.forEach((b, j) => { if (i !== j && q.y < b.y && Math.abs(q.x - b.x) < q.r + b.r - 12 && q.y + q.r * .6 > b.y - b.r * .6) {
+                    q.y = b.y - (q.r + b.r) * .6;
+                    q.vy = 0;
+                    if (Math.abs(q.x - b.x) > b.r * .65)
+                        q.x += Math.sign(q.x - b.x) * .2 * dt;
+                } });
+            }
+            else
+                q.vy = 0; c.beginPath(); c.ellipse(q.x, q.y, q.r, q.r * .6, Math.sin(i) * .15, 0, TAU); c.fillStyle = ['#82948b', '#9ca79b', '#b6b6a4'][i % 3]; c.fill(); });
+        }
+        else if (id === 'puzzle') {
+            c.strokeStyle = '#a5b8a650';
+            c.strokeRect(w / 2 - 80, h / 2 - 120, 160, 240);
+            particles.forEach(q => { const col = q.life % 2, row = Math.floor(q.life / 2); c.save(); c.beginPath(); c.rect(q.x - 40, q.y - 40, 80, 80); c.clip(); c.translate(q.x - 40 - col * 80, q.y - 40 - row * 80); const g = c.createLinearGradient(0, 0, 0, 240); g.addColorStop(0, '#b7ccc7'); g.addColorStop(1, '#f0d9ae'); c.fillStyle = g; c.fillRect(0, 0, 160, 240); circle(115, 55, 20, '#f9e5b4'); for (let j = 0; j < 3; j++) {
+                c.beginPath();
+                c.moveTo(0, 240);
+                for (let x = 0; x <= 160; x += 5)
+                    c.lineTo(x, 140 + j * 30 + Math.sin(x * .025 + j) * 25);
+                c.lineTo(160, 240);
+                c.fillStyle = ['#95ab92', '#6e9581', '#456e65'][j];
+                c.fill();
+            } c.restore(); c.strokeStyle = '#f5f3ed'; c.lineWidth = 2; c.strokeRect(q.x - 40, q.y - 40, 80, 80); });
+        }
+        else if (id === 'tone') {
+            for (let i = 0; i < 5; i++) {
+                c.fillStyle = `hsla(${150 + i * 20},30%,65%,.06)`;
+                c.fillRect(i * w / 5, 0, w / 5, h);
+            }
+            rings = rings.filter(r => r.life > 0);
+            rings.forEach(r => { r.r += dt * 2; r.life -= dt * .006; c.globalAlpha = r.life; circle(r.x, r.y, r.r, '#adcdb866'); c.globalAlpha = 1; });
+        }
+        else if (id === 'cloud') {
+            c.fillStyle = '#ccdcd9';
+            c.fillRect(0, 0, w, h);
+            const q = particles[0];
+            if (q) {
+                q.x += q.vx * dt * .3;
+                q.y -= dt * .03;
+            }
+            const x = q ? q.x : w * .5, y = q ? q.y : h * .45;
+            circle(x - 30, y, 35, '#f8f6eb');
+            circle(x, y - 16, 45, '#f8f6eb');
+            circle(x + 40, y + 2, 30, '#f8f6eb');
+        }
+        else if (id === 'stars') {
+            particles.forEach(q => { const dx = down ? (p.x - w / 2) * .04 : Math.sin(t * .04) * 3, dy = down ? (p.y - h / 2) * .04 : 0; circle((q.x + dx + w) % w, (q.y + dy + h) % h, q.r * .5, '#dbe1c6'); });
+        }
+        else if (id === 'nature') {
+            c.fillStyle = '#ccddd7';
+            c.fillRect(0, 0, w, h);
+            circle(w * .7, h * .28, 26, '#f1dfbb');
+            for (let j = 0; j < 7; j++) {
+                c.beginPath();
+                c.moveTo(0, h);
+                for (let x = 0; x <= w + 8; x += 8)
+                    c.lineTo(x, h * (.46 + j * .06) + Math.sin(x * .012 + t * .25 + j * .7) * 12);
+                c.lineTo(w, h);
+                c.fillStyle = `hsl(${167 + j * 2},20%,${64 - j * 4}%)`;
+                c.fill();
+            }
+        }
+        else
+            landscape();
+    }
+    function frame(now: number) { if (disposed)
+        return; if (reduced && now - last < 66) {
+        raf = requestAnimationFrame(frame);
+        return;
+    } const dt = Math.min((now - last) / 16.667, 2) * (reduced ? .12 : 1); last = now; t += dt / 60; draw(dt); raf = requestAnimationFrame(frame); }
+    function visibility() { cancelAnimationFrame(raf); down = false; last = performance.now(); if (!document.hidden && !disposed)
+        raf = requestAnimationFrame(frame); }
+    function keyboard(e: KeyboardEvent) {
+        if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' ', 'Enter'].includes(e.key))
+            return;
+        e.preventDefault();
+        if (p.x < 0)
+            p = { x: w / 2, y: h / 2 };
+        prev = { ...p };
+        const movable = ['cloth', 'island', 'stones', 'puzzle', 'hue'].includes(id);
+        if (movable && particles.length) {
+            if (e.key === 'Enter' || e.key === ' ')
+                keyboardItem = (keyboardItem + 1) % particles.length;
+            drag = keyboardItem % particles.length;
+            p = { x: particles[drag].x, y: particles[drag].y };
+            prev = { ...p };
+        }
+        p.x = clamp(p.x + (e.key === 'ArrowRight' ? 18 : e.key === 'ArrowLeft' ? -18 : 0), 0, w);
+        p.y = clamp(p.y + (e.key === 'ArrowDown' ? 18 : e.key === 'ArrowUp' ? -18 : 0), 0, h);
+        down = true;
+        interact();
+        if (['ripple', 'tone'].includes(id))
+            rings.push({ ...p, r: 2, life: 1 });
+        if (id === 'tone')
+            onTone(p.x / w);
+        if (id === 'crystal' && particles.length < 12) {
+            const q = particle(p.x, p.y);
+            q.life = 0;
+            particles.push(q);
+        }
+        if (id === 'orbit' && particles.length < 16) {
+            const q = particle(p.x, p.y);
+            q.vx = .9;
+            q.vy = -.7;
+            particles.push(q);
+        }
+        if (id === 'bubble' && particles.length)
+            particles.splice(keyboardItem++ % particles.length, 1);
+        if (id === 'cloud' && !particles.length) {
+            const q = particle(w / 2, h * .45, 50);
+            q.vx = 1;
+            particles.push(q);
+        }
+        if (id === 'hue' && drag >= 0) {
+            const target = (drag + (e.key === 'ArrowLeft' ? 5 : 1)) % 6;
+            const life = particles[drag].life;
+            particles[drag].life = particles[target].life;
+            particles[target].life = life;
+            particles.forEach((q, i) => { q.x = w / 2 - 100 + i * 40; q.y = h / 2; });
+        }
+        for (let i = 0; i < 8; i++)
+            draw(1);
+        down = false;
+        drag = -1;
+    }
+    canvas.addEventListener('pointerdown', begin);
+    canvas.addEventListener('pointermove', move);
+    canvas.addEventListener('pointerup', end);
+    canvas.addEventListener('pointercancel', end);
+    canvas.addEventListener('keydown', keyboard);
+    document.addEventListener('visibilitychange', visibility);
+    const observer = new ResizeObserver(setup);
+    observer.observe(canvas);
+    setup();
+    last = performance.now();
+    raf = requestAnimationFrame(frame);
+    return { dispose() { disposed = true; cancelAnimationFrame(raf); observer.disconnect(); document.removeEventListener('visibilitychange', visibility); canvas.removeEventListener('pointerdown', begin); canvas.removeEventListener('pointermove', move); canvas.removeEventListener('pointerup', end); canvas.removeEventListener('pointercancel', end); canvas.removeEventListener('keydown', keyboard); } };
+}

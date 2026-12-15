@@ -1,0 +1,86 @@
+[
+  {
+    "id": "R01",
+    "name": "Sonnentag & Fritz (2007). The Recovery Experience Questionnaire.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/17638488/",
+    "description": "직무에서 벗어나는 심리적 분리, 이완, 숙달, 통제 네 요소를 구분한 척도 검증(주 분석 930명). 앱 치료 시험 아님. 다양한 놀이 및 선택 자유의 설계 틀."
+  },
+  {
+    "id": "R02",
+    "name": "Pallavicini, Pepe & Mantovani (2021). Commercial Off-The-Shelf Video Games for Reducing Stress and Anxiety: Systematic Review.",
+    "url": "https://mental.jmir.org/2021/8/e28150",
+    "description": "28개 연구 검토, 여러 게임 유형 및 짧은 플레이의 스트레스·불안 완화 가능성. 게임 종류와 조건에 따라 차이. 입자/유체 등 본 앱은 직접 검증 안 됨."
+  },
+  {
+    "id": "R03",
+    "name": "Fincham et al. (2023). Effect of breathwork on stress and mental health: A meta-analysis of randomised-controlled trials.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/36624160/",
+    "description": "호흡 훈련과 주관적 스트레스 관련 RCT 메타분석. 일반적인 느린 호흡 안내 참고. 개인차·연구 한계 있으며 무리하게 호흡하지 않음."
+  },
+  {
+    "id": "R04",
+    "name": "Yilmaz Balban et al. (2023). Brief structured respiration practices enhance mood and reduce physiological arousal.",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9873947/",
+    "description": "한 달 매일 5분 호흡법과 명상 비교 RCT, 특히 날숨 강조 방식의 긍정적 정서 및 호흡수 결과. 본 앱 4:6 초 가이드는 해당 프로토콜을 그대로 복제하지 않으며 효과를 동일시하지 않음."
+  },
+  {
+    "id": "R05",
+    "name": "Bratman et al. (2015). Nature experience reduces rumination and subgenual prefrontal cortex activation.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/26124129/",
+    "description": "자연환경 90분 걷기 후 자기보고 반추 감소, 도시환경 비교. 짧은 세 그루 미션은 직접 검증 아님."
+  },
+  {
+    "id": "R06",
+    "name": "Diehl, Zauberman & Barasch (2016). How taking photos increases enjoyment of experiences.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/27267324/",
+    "description": "9개 현장/실험실 실험에서 긍정적 경험에 몰입을 높일 때 촬영의 즐거움 증가. 촬영이 방해하거나 부정적 경험일 때 역효과 가능. 선택적 사진 미션."
+  },
+  {
+    "id": "R07",
+    "name": "Buxton et al. (2021). A synthesis of health benefits of natural sounds and their distribution in national parks.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/33753555/",
+    "description": "자연음 연구 종합, 스트레스/불쾌감 감소와 긍정적 결과 경향. 기기 스피커·디지털 모사는 동일하지 않음."
+  },
+  {
+    "id": "R08",
+    "name": "Bai et al. (2021). Awe, daily stress, and elevated life satisfaction.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/33764120/",
+    "description": "경이감과 일상 스트레스·삶의 만족 관계를 여러 연구로 조사. 예쁜 입자·프랙털이 경이감을 반드시 유발하는 것은 아님. 시각 호기심 후보."
+  },
+  {
+    "id": "R09",
+    "name": "Kaimal, Ray & Muniz (2016). Reduction of Cortisol Levels and Participants' Responses Following Art Making.",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5004743/",
+    "description": "39명 소규모 창작 활동 전후 연구. 코르티솔 감소 관찰, 대조군 없는 설계로 인과 일반화 제한. 디지털 창작은 응용."
+  },
+  {
+    "id": "R10",
+    "name": "The effectiveness of mindfulness-based interventions for ruminative thinking: A systematic review and meta-analysis of randomized controlled trials (2023).",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/36302490/",
+    "description": "마음챙김 기반 개입의 반추 개선 가능성, CBT 대비 유의한 우위는 확인되지 않음. 짧은 구름 놀이가 정규 개입을 대체하지 않음."
+  },
+  {
+    "id": "R11",
+    "name": "Efficacy of Progressive Muscle Relaxation in Adults for Stress, Anxiety, and Depression: A Systematic Review (2024).",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/38322293/",
+    "description": "성인 근육 이완 연구 검토. 짧게 힘을 빼는 가이드의 참고; 정식 PMR 프로토콜과 동일 아님."
+  },
+  {
+    "id": "R12",
+    "name": "Albulescu et al. (2022). Give me a break! A systematic review and meta-analysis on the efficacy of micro-breaks for increasing well-being and performance.",
+    "url": "https://doi.org/10.1371/journal.pone.0272460",
+    "description": "짧은 휴식과 활력·피로 관련 메타분석. 휴식의 가치, 활동 길이 강제하지 않음."
+  },
+  {
+    "id": "R13",
+    "name": "Uphoff et al. (2020). Behavioural activation therapy for depression in adults. Cochrane.",
+    "url": "https://www.cochrane.org/evidence/CD013305_behavioural-activation-therapy-depression-adults",
+    "description": "임상 우울증 행동 활성화 치료의 체계적 검토. 일상에서 작은 즐거운 행동을 시작하도록 응용하되 치료 제공 주장 금지."
+  },
+  {
+    "id": "R14",
+    "name": "W3C WAI. Help Users Focus.",
+    "url": "https://www.w3.org/WAI/WCAG2/supplemental/objectives/o5-user-focus/",
+    "description": "인지 접근성 설계 지침이며 임상 효과 연구 아님. 불필요한 콘텐츠·방해 요소 최소화."
+  }
+]
