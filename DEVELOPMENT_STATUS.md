@@ -43,4 +43,10 @@
 
 ## GitHub / Vercel
 
-사용자 후속 요청으로 원본 명세의 배포 금지보다 커밋·푸시·배포 승인을 우선 적용. 대상: https://github.com/vividhyeok/ddanzit, main. Vercel u-sukims-projects / ddanzit, Node 24, 정적 dist. 배포 결과는 작업 완료 시 추가 기록.
+사용자 후속 요청으로 원본 명세의 배포 금지보다 커밋·푸시·배포 승인을 우선 적용. 대상: https://github.com/vividhyeok/ddanzit, main. Vercel u-sukims-projects / ddanzit, Node 24, 정적 dist.
+
+- 첫 구현 커밋: 351dfe6089f874e6dc2b250365aa32ba9e87bdff. origin/main 푸시 성공.
+- 프로덕션: https://ddanzit-tau.vercel.app — READY. Vercel deployment dpl_9FucJgntQPXaHntU25Y3UBGzJdrA, 빌드 약 8초.
+- 배포 Chrome 모바일 390x844 검증: HTTP 200, 활동 로드 → 리롤 → 호흡 → 설정 변경 → 서비스워커 활성 → 네트워크 offline → reload 성공. 정적 캐시 53개, pageerror 0, 자동 외부 출처 요청 0.
+- 원격 GitHub Actions에서도 npm ci / test / build 성공 확인. 브라우저 E2E 작업은 진행 상태를 별도 확인.
+- 추가 코드 변경 없이 배포 결과 문서 및 CSS 공백 정리만 후속 커밋. 앱 번들의 JS/CSS 내용에는 차이가 없음.

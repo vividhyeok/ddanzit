@@ -2,6 +2,8 @@
 
 손끝으로 잠깐 노는 한국어 모바일 PWA. React + TypeScript + Vite로 만들었습니다. 로그인, 서버, AI 호출, 사진 접근, 위치·마이크 권한, 광고, 분석, 푸시가 없습니다.
 
+실행 주소: **https://ddanzit-tau.vercel.app**
+
 ## 실행
 
 Node.js 24 LTS와 npm을 권장합니다. [Vite의 Node 호환 조건](https://vite.dev/guide/)은 20.19+ 또는 22.12+입니다. React는 [공식 버전 안내](https://react.dev/versions)를 확인했으며 실제 설치 버전은 lockfile에 고정했습니다.
