@@ -1,17 +1,14 @@
-export default function Art({ theme = 'trees' }: {
-    theme?: string;
-}) {
-    const nature = ['trees', 'nature', 'sky', 'senses'].includes(theme), city = ['street', 'city'].includes(theme);
-    return <svg className={`illustration art-${theme}`} viewBox="0 0 400 430" role="img" aria-label={{ trees: '빛이 스미는 나무', sky: '구름과 하늘', space: '고리 달린 작은 행성', tea: '김이 피어오르는 찻잔', paper: '펼쳐진 종이', objects: '빛을 받는 사물', nature: '작은 숲', senses: '잔잔한 풍경', street: '고요한 골목', city: '작은 도시', music: '곡선을 그리는 음', language: '모양이 된 글자' }[theme] || '풍경'}>
- <defs><linearGradient id="art-sky" x2="0" y2="1"><stop stopColor="#c4d5cb"/><stop offset="1" stopColor="#ece5ce"/></linearGradient><radialGradient id="art-light"><stop stopColor="#f5e4be"/><stop offset="1" stopColor="#f5e4be" stopOpacity="0"/></radialGradient><filter id="art-grain"><feTurbulence type="fractalNoise" baseFrequency=".7" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="linear" slope=".12"/></feComponentTransfer><feComposite in2="SourceAlpha" operator="in"/><feBlend in="SourceGraphic" mode="multiply"/></filter></defs>
- <g filter="url(#art-grain)">
- <ellipse cx="200" cy="369" rx="140" ry="18" fill="#294c3c" opacity=".08"/>
- {nature ? <><path d="M50 300Q64 85 200 50Q346 80 351 300L351 360H50Z" fill="url(#art-sky)"/><circle cx="255" cy="133" r="75" fill="url(#art-light)"/>{theme === 'sky' ? <><path d="M85 180Q75 152 115 150Q123 110 161 131Q193 130 193 165Q222 176 205 191H92Z" fill="#f7f2e4"/><path d="M228 236Q224 215 250 214Q265 190 285 211Q315 211 309 236Z" fill="#f5eddb"/></> : <>{[0, 1, 2].map((i) => <g key={i} transform={`translate(${106 + i * 86},${i === 1 ? 15 : 45})`}><path d="M0 315L8 139L15 315" fill="#6d7355"/><path d="M9 212L-24 177M9 185L34 143" stroke="#6d7355" strokeWidth="4"/><ellipse cx="7" cy="151" rx={i === 1 ? 46 : 39} ry={i === 1 ? 87 : 66} fill={['#68836b', '#476d5e', '#8a9a6c'][i]}/><ellipse cx="-8" cy="140" rx="26" ry="53" fill="#a5b18a" opacity=".25"/></g>)}<path d="M50 350Q175 317 351 349V363H50Z" fill="#a6ad83"/></>}</> :
-            city ? <><path d="M56 346V154L116 122L166 158V346" fill="#a9b8a0"/><path d="M166 346V112L228 77L291 116V346" fill="#d9ceb0"/><path d="M285 346V202L324 178L353 204V346" fill="#789585"/>{[0, 1, 2].map(i => <g key={i}><path d={`M91 ${180 + i * 48}h27v25H91Z`} fill="#58796c"/><path d={`M192 ${144 + i * 51}h24v29H192ZM241 ${144 + i * 51}h24v29h-24Z`} fill="#8fa291"/></g>)}<path d="M182 346V298Q229 268 254 298V346" fill="#7b8b76"/><path d="M69 355H341" stroke="#c3bda1" strokeWidth="10"/></> :
-                theme === 'space' ? <><circle cx="200" cy="210" r="96" fill="#9cb5ab"/><path d="M112 176Q208 223 291 183M108 215Q199 258 285 230" fill="none" stroke="#c2c9aa" strokeWidth="14" opacity=".7"/><ellipse cx="200" cy="210" rx="158" ry="33" fill="none" stroke="#d8c49f" strokeWidth="13" transform="rotate(-28 200 210)"/>{[[72, 92], [313, 102], [308, 325], [103, 330]].map(([x, y]) => <path key={x} d={`M${x - 4} ${y}h8m-4 -4v8`} stroke="#748e82" strokeWidth="2"/>)}</> :
-                    theme === 'tea' ? <><ellipse cx="198" cy="323" rx="109" ry="22" fill="#b5baa5"/><path d="M263 219C339 202 328 300 267 279" fill="none" stroke="#8a9f8d" strokeWidth="15"/><path d="M105 207H276L263 287Q250 320 190 320Q130 318 117 286Z" fill="#a0b29a"/><ellipse cx="191" cy="209" rx="85" ry="20" fill="#e0d8b7"/><ellipse cx="191" cy="211" rx="73" ry="14" fill="#9e9870"/>{[0, 1, 2].map(i => <path key={i} d={`M${154 + i * 38} 172q-19 -23 0 -46t0 -46`} fill="none" stroke="#bdc6af" strokeWidth="5" strokeLinecap="round"/>)}</> :
-                        theme === 'paper' || theme === 'language' ? <><path d="M78 127L279 90L323 319L118 355Z" fill="#d2d5ba"/><path d="M91 113L274 100L298 324L115 341Z" fill="#efead8"/>{theme === 'paper' ? <path d="M125 249L259 160L210 275L183 224L125 249L203 204L259 160" fill="#afc0aa" stroke="#6d8e7a" strokeWidth="2"/> : <g fill="none" stroke="#799a83" strokeWidth="9" strokeLinecap="round"><circle cx="166" cy="179" r="22"/><path d="M223 146v75M149 251h90v39h-90Z"/></g>}</> :
-                            theme === 'music' ? <><path d="M77 255Q107 123 139 243T208 230T277 213T330 168" fill="none" stroke="#a2b69c" strokeWidth="16" strokeLinecap="round"/>{[0, 1, 2].map(i => <g key={i} transform={`translate(${110 + i * 85},${110 + i * 40})`}><path d="M0 80V0L34 -10V70" fill="none" stroke="#75947e" strokeWidth="6"/><ellipse cy="80" rx="13" ry="9" fill="#75947e"/><ellipse cx="34" cy="70" rx="13" ry="9" fill="#75947e"/></g>)}</> :
-                                <><path d="M80 318L115 165H192L219 318Z" fill="#b5c4ac"/><ellipse cx="154" cy="165" rx="39" ry="10" fill="#8fa78d"/><circle cx="266" cy="268" r="58" fill="#d4c4a1"/><path d="M239 169Q222 100 273 80Q304 123 273 183" fill="#7f9c80"/><path d="M273 183L260 263" stroke="#6c896f" strokeWidth="4"/><ellipse cx="259" cy="326" rx="67" ry="9" fill="#a9b79e" opacity=".5"/></>}
- </g></svg>;
+const illustrations: Record<string, string> = {
+    trees: '햇빛이 스미는 숲', sky: '저녁빛 구름', street: '등불이 켜진 골목',
+    objects: '탁자 위의 도자기', senses: '창가의 햇빛에 닿는 손',
+    tea: '김이 오르는 찻잔', paper: '종이로 접은 새', space: '고리가 있는 행성',
+    nature: '이끼 사이로 흐르는 강', city: '운하가 흐르는 마을',
+    music: '탁자 위의 악기', language: '종이에 그린 상형 무늬',
+};
+
+export default function Art({ theme = 'trees' }: { theme?: string }) {
+    const name = Object.hasOwn(illustrations, theme) ? theme : 'trees';
+    return <img className={`illustration painting art-${name}`}
+        src={`${import.meta.env.BASE_URL}art/${name}.webp`}
+        width={358} height={358} alt={illustrations[name]} />;
 }

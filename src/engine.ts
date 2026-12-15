@@ -1,3 +1,4 @@
+import { createSurface } from './surfaces';
 // Original Canvas2D implementations. All state is ephemeral; no telemetry or persistence.
 export type Point = {
     x: number;
@@ -38,6 +39,8 @@ export function createEngine(canvas: HTMLCanvasElement, key: string, reduced: bo
     const id = key.replace(/^(toy|creative|rest)-/, '');
     const rng = (a: number, b: number) => a + Math.random() * (b - a);
     const particle = (x: number, y: number, r = 2): Particle => ({ x, y, ox: x, oy: y, vx: 0, vy: 0, r, color: colors[Math.floor(Math.random() * colors.length)], life: 1 });
+    const orbits = new WeakMap<Particle, Point[]>();
+    let surface: ReturnType<typeof createSurface> | undefined;
     function setup() {
         const rect = canvas.getBoundingClientRect();
         w = rect.width;
@@ -46,6 +49,7 @@ export function createEngine(canvas: HTMLCanvasElement, key: string, reduced: bo
         canvas.width = Math.round(w * d);
         canvas.height = Math.round(h * d);
         c.setTransform(d, 0, 0, d, 0, 0);
+        if (w > 0 && h > 0 && (id === 'fluid' || id === 'ripple')) surface = createSurface(id, w, h);
         particles = [];
         rings = [];
         marks = [];
@@ -63,6 +67,12 @@ export function createEngine(canvas: HTMLCanvasElement, key: string, reduced: bo
         gw = Math.max(1, Math.floor(w / 4));
         gh = Math.max(1, Math.floor(h / 4));
         grid = new Uint8Array(gw * gh);
+        if (id === 'sand') {
+            for (let x=0; x<gw; x++) {
+                const depth = Math.round(4 + 8*Math.sin(x/gw*Math.PI)**2);
+                for (let y=gh-depth; y<gh; y++) grid[y*gw+x]=5;
+            }
+        }
         if (id === 'particles')
             for (let i = 0; i < 650; i++) {
                 const z = 1 - 2 * (i + .5) / 650;
@@ -209,16 +219,13 @@ export function createEngine(canvas: HTMLCanvasElement, key: string, reduced: bo
             fc.fill();
             fc.restore();
         }
-        if (id === 'fluid')
-            for (let i = 0; i < 7; i++) {
-                if (particles.length > 650)
-                    particles.shift();
-                const q = particle(p.x + rng(-9, 9), p.y + rng(-9, 9), rng(10, 26));
-                q.vx = (p.x - prev.x) * .2 + rng(-.7, .7);
-                q.vy = (p.y - prev.y) * .2 + rng(-.7, .7);
-                q.color = `hsla(${(t * 9 + p.x * .2) % 360},48%,68%,.075)`;
-                particles.push(q);
-            }
+        surface?.inject(p.x, p.y, p.x - prev.x, p.y - prev.y);
+        if (id === 'particles') for (const q of particles) {
+            const dx = q.x - p.x, dy = q.y - p.y;
+            const force = Math.exp(-(dx * dx + dy * dy) / 5800);
+            q.vx += force * (dx * .034 + clamp(p.x-prev.x, -36, 36) * .22);
+            q.vy += force * (dy * .034 + clamp(p.y-prev.y, -36, 36) * .22);
+        }
         if (id === 'sand')
             for (let i = 0; i < 14; i++) {
                 const x = clamp(Math.floor(p.x / 4) + Math.floor(rng(-4, 5)), 0, gw - 1), y = clamp(Math.floor(p.y / 4) + Math.floor(rng(-3, 3)), 0, gh - 1);
@@ -250,30 +257,41 @@ export function createEngine(canvas: HTMLCanvasElement, key: string, reduced: bo
         const dark = ['particles', 'fluid', 'boids', 'orbit', 'aurora', 'stars', 'tone', 'kaleido', 'crystal'].includes(id);
         c.fillStyle = dark ? '#172729' : '#ecece2';
         c.fillRect(0, 0, w, h);
-        if (id === 'particles') {
-            const glow = c.createRadialGradient(w / 2, h * .48, 5, w / 2, h * .48, w * .5);
-            glow.addColorStop(0, '#304848');
-            glow.addColorStop(1, '#172729');
-            c.fillStyle = glow;
-            c.fillRect(0, 0, w, h);
-            particles.forEach(q => { const tx = q.ox + Math.sin(t * .16 + q.life) * 7, ty = q.oy; let ax = (tx - q.x) * .012, ay = (ty - q.y) * .012; const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy); if (down && d < 95) {
-                ax += dx / (d + 1) * 1.8;
-                ay += dy / (d + 1) * 1.8;
-            } q.vx = (q.vx + ax * dt) * .94; q.vy = (q.vy + ay * dt) * .94; q.x += q.vx * dt; q.y += q.vy * dt; circle(q.x, q.y, q.r, q.life > 0 ? '#b5cfbf' : '#688f89'); });
-        }
-        else if (id === 'fluid') {
-            particles = particles.filter(q => q.life > .01);
-            particles.forEach(q => { q.vx += Math.sin(q.y * .015 + t) * .012 * dt; q.vy += Math.cos(q.x * .015 - t) * .012 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= .995; q.vy *= .995; q.r += .12 * dt; q.life -= dt * .0018; c.globalAlpha = q.life; circle(q.x, q.y, q.r, q.color); });
-            c.globalAlpha = 1;
-            if (!particles.length) {
-                const g = c.createRadialGradient(w * .5, h * .48, 10, w * .5, h * .48, w * .32);
-                g.addColorStop(0, '#5c788033');
-                g.addColorStop(1, '#172729');
-                c.fillStyle = g;
-                c.fillRect(0, 0, w, h);
-            }
-        }
-        else if (['ripple', 'leaf'].includes(id)) {
+        if (surface) {
+            surface.render(c, dt, t);
+        } else if (id === 'particles') {
+            const radius = Math.min(w * .41, h * .32);
+            const glow = c.createRadialGradient(w/2,h*.48,0,w/2,h*.48,radius*1.6);
+            glow.addColorStop(0,'#234454');
+            glow.addColorStop(.56,'#152637');
+            glow.addColorStop(1,'#0a111c');
+            c.fillStyle=glow;
+            c.fillRect(0,0,w,h);
+            const rotation=t*.15;
+            particles.forEach((q,i) => {
+                const latitude=1-2*(i+.5)/particles.length;
+                const longitude=i*2.399963+rotation;
+                const ring=Math.sqrt(1-latitude*latitude);
+                const depth=Math.sin(longitude)*ring;
+                const scale=1/(1-depth*.27);
+                const tx=w*.5+Math.cos(longitude)*ring*radius*scale;
+                const ty=h*.48+latitude*radius*scale;
+                q.vx=(q.vx+(tx-q.x)*.028*dt)*Math.pow(.89,dt);
+                q.vy=(q.vy+(ty-q.y)*.028*dt)*Math.pow(.89,dt);
+                q.x+=q.vx*dt;
+                q.y+=q.vy*dt;
+                const size=q.r*scale*(.7+(depth+1)*.28);
+                c.strokeStyle=depth>.2?'#d8f5db':depth>-.35?'#7cc9be':'#4e719b';
+                c.globalAlpha=.32+(depth+1)*.32;
+                c.lineWidth=size;
+                c.lineCap='round';
+                c.beginPath();
+                c.moveTo(q.x,q.y);
+                c.lineTo(q.x-q.vx*.78+.55,q.y-q.vy*.78);
+                c.stroke();
+            });
+            c.globalAlpha=1;
+        } else if (id === 'leaf') {
             const g = c.createLinearGradient(0, 0, w, h);
             g.addColorStop(0, '#b9d1c3');
             g.addColorStop(1, '#527d78');
@@ -305,36 +323,43 @@ export function createEngine(canvas: HTMLCanvasElement, key: string, reduced: bo
             c.restore();
         }
         else if (id === 'sand') {
-            if (down && dt)
-                interact();
-            for (let y = gh - 2; y >= 0; y--)
-                for (let k = 0; k < gw; k++) {
-                    const x = (y % 2 ? k : gw - k - 1), i = y * gw + x;
-                    if (grid[i]) {
-                        let nx = x;
-                        if (grid[i + gw]) {
-                            const dir = Math.random() > .5 ? 1 : -1;
-                            nx = x + dir;
-                            if (nx < 0 || nx >= gw || grid[(y + 1) * gw + nx])
-                                nx = x - dir;
-                        }
-                        if (nx >= 0 && nx < gw && !grid[(y + 1) * gw + nx]) {
-                            grid[(y + 1) * gw + nx] = grid[i];
-                            grid[i] = 0;
-                        }
+            if (down && dt) interact();
+            const sandSky = c.createLinearGradient(0,0,0,h);
+            sandSky.addColorStop(0,'#f5e0c6');
+            sandSky.addColorStop(1,'#ac857d');
+            c.fillStyle=sandSky;
+            c.fillRect(0,0,w,h);
+            if (dt) for (let y=gh-2;y>=0;y--) {
+                const direction=Math.random()<.5?-1:1;
+                for (let k=0;k<gw;k++) {
+                    const x=direction===1?k:gw-1-k, i=y*gw+x, material=grid[i];
+                    if (!material) continue;
+                    for (const offset of [0,direction,-direction]) {
+                        if (x+offset<0 || x+offset>=gw) continue;
+                        const target=i+gw+offset, below=grid[target];
+                        if (below && !(below===5 && material<5)) continue;
+                        grid[target]=material;
+                        grid[i]=below;
+                        break;
+                    }
+                    if (material===5 && grid[i]===5 && x-direction>=0 && x-direction<gw && grid[i-direction]===0) {
+                        grid[i-direction]=5;
+                        grid[i]=0;
                     }
                 }
-            for (let i = 0; i < grid.length; i++)
-                if (grid[i]) {
-                    c.fillStyle = ['', '#bd996b', '#cfb184', '#d8c096', '#ac8b64'][grid[i]];
-                    c.fillRect((i % gw) * 4, Math.floor(i / gw) * 4, 4, 4);
-                }
+            }
+            const pigments=['','#9f5f46','#c98255','#e7af75','#f0cb91','#557c85'];
+            for (let i=0;i<grid.length;i++) if (grid[i]) {
+                c.fillStyle=pigments[grid[i]];
+                c.fillRect((i%gw)*4,Math.floor(i/gw)*4,4,4);
+            }
         }
         else if (id === 'cloth') {
             particles.forEach((q, i) => { const targetX = q.ox + Math.sin(t * .7 + i * .09) * 4, targetY = q.oy + Math.sin(t * .5 + i * .1) * 6; q.vx = (q.vx + (targetX - q.x) * .025 * dt) * .87; q.vy = (q.vy + (targetY - q.y) * .025 * dt) * .87; q.x += q.vx * dt; q.y += q.vy * dt; });
             if (down && drag >= 0) {
-                particles[drag].x = p.x;
-                particles[drag].y = p.y;
+                const held = particles[drag];
+                held.x += (p.x-held.x)*.48;
+                held.y += (p.y-held.y)*.48;
             }
             for (let iteration = 0; iteration < 3; iteration++)
                 particles.forEach((q, i) => { for (const j of [i % 23 < 22 ? i + 1 : -1, i + 23])
@@ -349,20 +374,20 @@ export function createEngine(canvas: HTMLCanvasElement, key: string, reduced: bo
                             b.y -= dy * f;
                         }
                     } });
-            for (let y = 0; y < 16; y++) {
+            c.fillStyle='#171c2b';
+            c.fillRect(0,0,w,h);
+            for (let y=0;y<16;y++) for (let x=0;x<22;x++) {
+                const i=y*23+x;
+                const a=particles[i], b=particles[i+1], d=particles[i+23], e=particles[i+24];
+                const fold=(b.y-a.y)/(Math.abs(b.x-a.x)+5);
+                const light=clamp(55+fold*54+19*Math.sin(x*.28+y*.19),23,84);
+                c.fillStyle=`hsl(${239+x*1.6+y*.7}, 32%, ${light}%)`;
                 c.beginPath();
-                for (let x = 0; x < 23; x++) {
-                    const q = particles[y * 23 + x];
-                    c.lineTo(q.x, q.y);
-                }
-                for (let x = 22; x >= 0; x--) {
-                    const q = particles[(y + 1) * 23 + x];
-                    c.lineTo(q.x, q.y);
-                }
+                c.moveTo(a.x,a.y); c.lineTo(b.x,b.y); c.lineTo(e.x,e.y); c.lineTo(d.x,d.y);
                 c.closePath();
-                c.fillStyle = `hsl(${145 + y * 2},20%,${38 + y * 2}%)`;
                 c.fill();
-                c.strokeStyle = '#d7e8d240';
+                c.strokeStyle=c.fillStyle;
+                c.lineWidth=.8;
                 c.stroke();
             }
         }
@@ -390,6 +415,22 @@ export function createEngine(canvas: HTMLCanvasElement, key: string, reduced: bo
             } q.vx = clamp(q.vx + ax * dt, -1.8, 1.8); q.vy = clamp(q.vy + ay * dt, -1.8, 1.8); q.x = (q.x + q.vx * dt + w) % w; q.y = (q.y + q.vy * dt + h) % h; c.save(); c.translate(q.x, q.y); c.rotate(Math.atan2(q.vy, q.vx)); c.beginPath(); c.moveTo(-5, -3); c.lineTo(3, 0); c.lineTo(-5, 3); c.strokeStyle = '#bdd1bb'; c.stroke(); c.restore(); });
         }
         else if (id === 'orbit') {
+            for (const body of particles) {
+                const trail = orbits.get(body) ?? [];
+                if (dt > 0) trail.push({x:body.x,y:body.y});
+                if (trail.length>75) trail.shift();
+                orbits.set(body,trail);
+                for (let i=1;i<trail.length;i++) {
+                    c.globalAlpha=i/trail.length*.42;
+                    c.strokeStyle=body.color;
+                    c.lineWidth=1.4;
+                    c.beginPath();
+                    c.moveTo(trail[i-1].x,trail[i-1].y);
+                    c.lineTo(trail[i].x,trail[i].y);
+                    c.stroke();
+                }
+            }
+            c.globalAlpha=1;
             circle(w / 2, h / 2, 12, '#e5c599');
             particles.forEach(q => { const dx = w / 2 - q.x, dy = h / 2 - q.y, d = Math.max(35, Math.hypot(dx, dy)); q.vx = clamp(q.vx + dx / d * .025 * dt, -3, 3); q.vy = clamp(q.vy + dy / d * .025 * dt, -3, 3); q.x += q.vx * dt; q.y += q.vy * dt; if (q.x < 0 || q.x > w)
                 q.vx *= -.8; if (q.y < 0 || q.y > h)

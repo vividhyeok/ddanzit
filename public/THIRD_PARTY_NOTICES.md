@@ -81,3 +81,7 @@ SOFTWARE.
 
 
 빌드 도구: Vite (MIT), @vitejs/plugin-react (MIT), TypeScript (Apache-2.0), Vitest (MIT), Playwright (Apache-2.0). 정확한 버전은 package-lock.json에 고정되어 있으며 원문 고지는 node_modules 각 패키지의 LICENSE 파일에 있습니다. 빌드 도구 자체는 앱 런타임에 포함하지 않습니다.
+
+## 시각 개편 삽화
+
+`public/art/*.webp` 12점은 이 프로젝트의 미션과 상상 카드를 위해 OpenAI 이미지 생성 도구로 제작했다. 12면 원본 시트를 주제별로 분리한 뒤 가장자리를 정리하고 WebP로 저장했다. 외부 이미지 라이브러리나 외부 코드 의존성은 이 개편으로 추가하지 않았다.

@@ -53,13 +53,13 @@ export default function App() {
     } window.history.back(); };
     const interactive = current.group === 'toy' || current.group === 'creative' || (current.group === 'rest' && !['rest-breath', 'rest-wave', 'rest-release', 'rest-body', 'rest-senses'].includes(current.id));
     const currentEvidence = detail ? activities.find(a => a.id === detail) : undefined;
-    return <div className={`app ${reduced ? 'reduced' : ''}`}>
+    return <div className={`app ${reduced ? 'reduced' : ''} ${page === 'play' && interactive ? 'full-play' : ''}`}>
  <header className="header" onPointerDown={e => { if (page !== 'play' || (e.target as HTMLElement).closest('button'))
         return; if (start.current) {
         start.current.cancelled = true;
         return;
     } start.current = { x: e.clientX, y: e.clientY, id: e.pointerId, cancelled: !e.isPrimary, vibrated: false }; e.currentTarget.setPointerCapture(e.pointerId); }} onPointerMove={e => { const s = start.current; if (!s || e.pointerId !== s.id)
-        return; const dx = e.clientX - s.x, dy = e.clientY - s.y; setPull(Math.max(0, Math.min(100, dy * .55))); if (shouldReroll(dx, dy, s.cancelled) && !s.vibrated) {
+        return; const dx = e.clientX - s.x, dy = e.clientY - s.y; setPull(s.cancelled || Math.abs(dx) > Math.max(14, dy / 1.3) ? 0 : 112 * (1 - Math.exp(-Math.max(0, dy) / 112))); if (shouldReroll(dx, dy, s.cancelled) && !s.vibrated) {
         s.vibrated = true;
         if (settings.hapticsEnabled)
             try {
@@ -69,14 +69,14 @@ export default function App() {
     } }} onPointerUp={e => { const s = start.current; if (!s || s.id !== e.pointerId)
         return; if (shouldReroll(e.clientX - s.x, e.clientY - s.y, s.cancelled))
         reroll(); start.current = null; setPull(0); if (e.currentTarget.hasPointerCapture(e.pointerId))
-        e.currentTarget.releasePointerCapture(e.pointerId); }} onPointerCancel={() => { start.current = null; setPull(0); }}>
+        e.currentTarget.releasePointerCapture(e.pointerId); }} onPointerCancel={() => { start.current = null; setPull(0); }} onLostPointerCapture={() => { start.current = null; setPull(0); }}>
  {page === 'play' ? <><button ref={settingsRef} className="icon-button" aria-label="설정" onClick={() => setPage('settings')}><Icon kind="settings"/></button><div className="pull-zone" tabIndex={0} role="slider" aria-label="새 활동. 위에서 아래로 당기거나 방향키 아래, Alt R을 누르세요." aria-valuemin={0} aria-valuemax={1} aria-valuenow={pull > 40 ? 1 : 0} onKeyDown={e => { if (e.key === 'ArrowDown' || e.key === 'Enter') {
         e.preventDefault();
         reroll();
     } }}><span className="handle" style={{ transform: `translateY(${pull * .3}px) scaleX(${1 + pull * .006})` }}/></div><button ref={breathRef} className="icon-button" aria-label="바로 호흡하기" onClick={() => setPage('breath')}><Icon kind="breath"/></button></> : <><button ref={backRef} className="icon-button" aria-label={page === 'breath' ? '호흡 중단하고 돌아가기' : '뒤로'} onClick={back}><Icon kind="back"/></button><span className="page-title">{page === 'settings' ? '설정' : page === 'why' ? '이렇게 만든 이유' : page === 'licenses' ? '오픈소스 라이선스' : ''}</span><span className="header-spacer"/></>}
  </header>
- {page === 'play' && <main className={`activity ${interactive ? 'immersive' : ''} ${fading ? 'leaving' : ''}`} data-activity={current.id} style={{ transform: `translateY(${pull * .15}px)` }} key={current.id}>
- {interactive ? <><div className="canvas-wrap"><CanvasPlayer activity={current} reduced={reduced} settings={settings}/></div><div className="activity-caption"><h1>{current.title}</h1><p>{current.instruction}</p></div></> : current.id === 'rest-breath' || current.id === 'rest-wave' ? <Breath reduced={reduced} wave={current.id === 'rest-wave'}/> : ['rest-release', 'rest-body', 'rest-senses'].includes(current.id) ? <RestGuide key={current.id} kind={current.id}/> : <div className="card-scene"><Art theme={current.localAssetId}/><h1>{current.title}</h1>{current.environment === 'outdoor' && <p>안전한 곳에서, 걸을 땐 화면을 내려두세요.</p>}{current.title.includes('찍') && <p>사진은 원할 때 기기 카메라로.</p>}</div>}
+ {page === 'play' && <main className={`activity ${interactive ? 'immersive' : ''} ${fading ? 'leaving' : pull ? 'dragging' : 'settling'}`} data-activity={current.id} style={{ transform: `translateY(${reduced ? 0 : pull}px)` }} key={current.id}>
+ {interactive ? <><div className="canvas-wrap"><CanvasPlayer activity={current} reduced={reduced} settings={settings}/></div><div className="activity-caption"><h1 className="sr-only">{current.title}</h1><p>{current.instruction}</p></div></> : current.id === 'rest-breath' || current.id === 'rest-wave' ? <Breath reduced={reduced} wave={current.id === 'rest-wave'}/> : ['rest-release', 'rest-body', 'rest-senses'].includes(current.id) ? <RestGuide key={current.id} kind={current.id}/> : <div className="card-scene"><Art theme={current.localAssetId}/><h1>{current.title}</h1>{current.environment === 'outdoor' && <p>안전한 곳에서, 걸을 땐 화면을 내려두세요.</p>}{current.title.includes('찍') && <p>사진은 원할 때 기기 카메라로.</p>}</div>}
  {!settings.firstHintSeen && <p className="first-hint">위에서 아래로 당기면 다른 딴짓.</p>}
  </main>}
  {page === 'breath' && <main className="activity"><Breath reduced={reduced}/></main>}
@@ -91,9 +91,9 @@ function EvidenceImage({ activity }: {
 function explain(a: Activity) {
     const descriptions: Record<string, string> = {
         'toy-particles': '입자가 손끝에서 흩어졌다가 구형으로 돌아옵니다. 완성이나 정답 없이 손의 움직임에 집중하는 놀이입니다.',
-        'toy-fluid': '손의 움직임에 따라 색과 속도를 더합니다. Canvas 입자가 퍼지고 흐르는 방식으로 잉크를 표현했습니다.',
+        'toy-fluid': '손의 움직임에 따라 색과 속도를 더합니다. 격자 위에서 잉크가 이동하고 퍼지며, 손을 뗀 뒤에도 흐름이 잦아듭니다.',
         'toy-sand': '손끝에서 내려온 모래가 아래로 떨어져 쌓입니다. 작은 알갱이들의 이동을 직접 바꿀 수 있습니다.',
-        'toy-ripple': '손끝에서 생긴 잔물결들이 겹칩니다. 실제 수면의 물리학을 정밀하게 재현하는 대신 움직이는 선으로 간섭을 표현했습니다.',
+        'toy-ripple': '손끝에서 생긴 잔물결들이 겹칩니다. 실제 수면의 물리학을 정밀하게 재현하는 대신 높이 격자로 파동의 간섭을 계산하고, 수면의 기울기로 빛을 표현했습니다.',
         'creative-window': '손가락으로 흐린 창을 닦으면 풍경이 드러납니다. 끝내야 하는 시간이나 완성률은 없습니다.',
         'creative-tone': '손의 위치에 따라 다섯 음과 빛이 반응합니다. 소리는 기본으로 꺼져 있으며, 설정에서 켠 뒤 화면을 누르면 합성음이 납니다.',
         'creative-hue': '색 조각을 끌어 자리를 바꿉니다. 조화로운 순서를 탐색하되 정답이나 오답을 판정하지 않습니다.',
