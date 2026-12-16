@@ -563,3 +563,11 @@ button,select {
 .app:has(.play-actions) .card-scene { padding-bottom: calc(102px + env(safe-area-inset-bottom)); }
 .app:has(.play-actions) .guide { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
 .app:has(.play-actions) .safety { bottom: calc(84px + env(safe-area-inset-bottom)); }
+
+.card-scene > .imagine-invitation {
+    margin: 0 0 12px;
+    color: #62574b;
+    font-size: .875rem;
+    letter-spacing: .01em;
+    text-align: center;
+}
