@@ -1,3 +1,4 @@
+import { createHearth } from './hearth';
 import { createSensoryLab } from './sensoryLab';
 import { createMaterialToy } from './materialToys';
 import { createQuietScene } from './quietScenes';
@@ -24,7 +25,7 @@ type Particle = Point & {
 const TAU = Math.PI * 2;
 const colors = ['#92bdb2', '#c4a8cc', '#e5b684', '#a4b7da', '#e2c7b5'];
 const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n));
-export function createEngine(canvas: HTMLCanvasElement, key: string, reduced: boolean, onTone: (x: number) => void) {
+export function createEngine(canvas: HTMLCanvasElement, key: string, reduced: boolean, onTone: (x: number) => void, wind = () => 0) {
     const ctx = canvas.getContext('2d');
     if (!ctx)
         return { dispose() { } };
@@ -71,6 +72,7 @@ export function createEngine(canvas: HTMLCanvasElement, key: string, reduced: bo
         }
         if (id === 'stones' || id === 'magnet' || id === 'marbles' || id === 'pendulum') kinetic = createKineticToy(id, w, h);
         if (id === 'dew' || id === 'paperink' || id === 'embers') kinetic = createSensoryLab(id, w, h);
+        if (id === 'hearth') kinetic = createHearth(w, h, wind);
         if (id === 'oil' || id === 'dyes') kinetic = createMaterialToy(id, w, h);
         keyboardGrip = false;
         if (id === 'dusk' || id === 'cloudsea' || id === 'fireflies') touchToy = createQuietScene(id, w, h);

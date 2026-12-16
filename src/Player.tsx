@@ -3,16 +3,49 @@ import { createEngine } from './engine';
 import type { Activity } from './content';
 import type { Settings } from './settings';
 import Art from './Art';
+import { fluidFallback } from './gpuModes';
+import { useBreathWind } from './useBreathWind';
 export function CanvasPlayer({ activity, reduced, settings }: {
     activity: Activity;
     reduced: boolean;
     settings: Settings;
 }) {
     const ref = useRef<HTMLCanvasElement>(null);
+    const wind = useBreathWind();
+    const [cpu, setCpu] = useState(false);
+    const fallbackKey = fluidFallback[activity.rendererKey as keyof typeof fluidFallback];
+    const fire = activity.id === 'rest-hearth';
+    const runGpu = !cpu && (fire || (!reduced && fallbackKey !== undefined));
     useEffect(() => {
+        if (!runGpu) return;
+        const canvas = ref.current!;
+        let aborted = false;
+        let dispose: (() => void) | undefined;
+        (async () => {
+            try {
+                const mount = fire
+                    ? (await import('./patchHearth.js')).mountPatchHearth
+                    : (await import('./gpuFluids')).mountGpuFluid;
+                if (aborted) return;
+                dispose = fire
+                    ? (mount as typeof import('./patchHearth.js').mountPatchHearth)(canvas, reduced, wind.readWind)
+                    : (mount as typeof import('./gpuFluids').mountGpuFluid)(canvas, activity.rendererKey, reduced);
+                canvas.dataset.renderer = 'webgl';
+            } catch {
+                if (!aborted) {
+                    canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();
+                    setCpu(true);
+                }
+            }
+        })();
+        return () => { aborted = true; dispose?.(); };
+    }, [activity.rendererKey, fire, reduced, runGpu, wind.readWind]);
+    useEffect(() => {
+        if (runGpu) return;
+        if (ref.current) ref.current.dataset.renderer = "canvas";
         let audio: AudioContext | undefined;
         let voices = 0;
-        const engine = createEngine(ref.current!, activity.rendererKey, reduced, (x) => {
+        const engine = createEngine(ref.current!, fallbackKey ?? activity.rendererKey, reduced, (x) => {
             if (!settings.soundEnabled || voices >= 5)
                 return;
             try {
@@ -34,13 +67,22 @@ export function CanvasPlayer({ activity, reduced, settings }: {
                 oscillator.onended = () => { voices--; oscillator.disconnect(); gain.disconnect(); };
             }
             catch { /* Audio is optional. */ }
-        });
+        }, wind.readWind);
         const hide = () => { if (document.hidden)
             void audio?.suspend(); };
         document.addEventListener('visibilitychange', hide);
         return () => { engine.dispose(); document.removeEventListener('visibilitychange', hide); void audio?.close(); };
-    }, [activity, reduced, settings.soundEnabled, settings.volume]);
-    return <canvas ref={ref} className="play-canvas" tabIndex={0} aria-label={`${activity.title}. ${activity.instruction} 방향키와 엔터로도 조작할 수 있습니다.`}/>;
+    }, [activity, fallbackKey, reduced, runGpu, settings.soundEnabled, settings.volume, wind.readWind]);
+    return <>
+        <canvas key={runGpu ? "gpu" : "canvas"} ref={ref} className="play-canvas" tabIndex={0} aria-label={`${activity.title}. ${activity.instruction} 방향키와 엔터로도 조작할 수 있습니다.`}/>
+        {activity.id === 'rest-hearth' && <div className="hearth-input">
+            <button type="button" onClick={() => void wind.toggle()} aria-pressed={wind.state === 'on'}>
+                {wind.state === 'on' ? '마이크 끄기' : wind.state === 'starting' ? '마이크 연결 취소' : '입으로 바람 보내기'}
+            </button>
+            {wind.state === 'on' && <span role="status">가볍게 후 불어봐요.</span>}
+            {wind.state === 'unavailable' && <span role="status">화면을 쓸어도 바람이 불어요.</span>}
+        </div>}
+    </>;
 }
 export function Breath({ wave, reduced }: {
     wave?: boolean;
