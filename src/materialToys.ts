@@ -13,35 +13,48 @@ function createOil(width: number, height: number) {
     const bottom = height * .78;
     const drops: (Point & { vx: number; vy: number; r: number; wet: boolean })[] = [];
     const impulses: { x: number; age: number; power: number }[] = [];
-    let held: Point | undefined, delay = 0, motion = 0;
-    function release() { held = undefined; }
+    const splash: (Point & { vx: number; vy: number; age: number; r: number })[] = [];
+    let held: Point | undefined, nozzleSpeed = 0, delay = 0;
+    function surfaceY(x: number) {
+        return waterline + impulses.reduce((sum, wave) => {
+            const offset = Math.abs(x - wave.x) - wave.age * 2.15;
+            return sum + Math.cos(offset * .20) * Math.exp(-offset * offset / 440 - wave.age / 19) * wave.power;
+        }, 0);
+    }
+    function release() { held = undefined; nozzleSpeed = 0; }
     function pour(point: Point) {
         if (drops.length >= 55) {
             const airborne = drops.findIndex(drop => drop.y < waterline - 40);
             drops.splice(Math.max(0, airborne), 1);
         }
-        const r = 4 + Math.random() * 5;
+        const r = 3.8 + Math.random() * 4.9;
         drops.push({ x: cap(point.x + (Math.random() - .5) * 12, left + r, right - r),
-            y: Math.min(point.y, waterline - 38), vx: (Math.random() - .5) * .5, vy: .5, r, wet: false });
+            y: cap(point.y, height * .12, waterline - 72), vx: (Math.random() - .5) * .5 + nozzleSpeed * .12, vy: .35, r, wet: false });
     }
     function touch(point: Point, first: boolean) {
+        nozzleSpeed = first ? 0 : cap(point.x - (held?.x ?? point.x), -18, 18);
         held = point;
         if (first) { pour(point); delay = 4; }
     }
     function draw(ctx: CanvasRenderingContext2D, dt: number) {
-        motion += dt;
         if (held && (delay -= dt) <= 0) { pour(held); delay = 4; }
         for (const drop of drops) {
-            if (!drop.wet && drop.y + drop.r >= waterline) {
+            const surface = surfaceY(drop.x);
+            if (!drop.wet && drop.y + drop.r >= surface) {
                 drop.wet = true;
                 impulses.push({ x: drop.x, age: 0, power: Math.min(16, drop.vy * 1.5) });
                 if (impulses.length > 22) impulses.shift();
-                drop.vy *= .45;
+                if (drop.vy > 6) for (let i = 0; i < 3; i++) splash.push({
+                    x: drop.x, y: surface, vx: drop.vx * .25 + (i - 1) * 1.25,
+                    vy: -1.5 - Math.random() * 1.9, age: 0, r: .7 + Math.random() * 1.2,
+                });
+                if (splash.length > 45) splash.splice(0, splash.length - 45);
+                drop.vy *= .46;
             }
             if (drop.wet) {
-                const depth = drop.y - (waterline + drop.r * .38);
-                drop.vy = (drop.vy - depth * .047 * dt) * Math.pow(.88, dt);
-                drop.vx = (drop.vx + Math.sin(motion * .018 + drop.x * .026) * .012 * dt) * Math.pow(.985, dt);
+                const depth = drop.y - (surface + drop.r * .23);
+                drop.vy = (drop.vy - depth * .042 * dt) * Math.pow(.865, dt);
+                drop.vx = (drop.vx + (surfaceY(drop.x - 4) - surfaceY(drop.x + 4)) * .022 * dt) * Math.pow(.989, dt);
             } else drop.vy = Math.min(15, drop.vy + .42 * dt);
             drop.x += drop.vx * dt;
             drop.y += drop.vy * dt;
@@ -75,22 +88,29 @@ function createOil(width: number, height: number) {
         water.addColorStop(0, '#aee1d191'); water.addColorStop(1, '#3c7487a0');
         ctx.beginPath(); ctx.moveTo(left, bottom); ctx.lineTo(left, waterline);
         for (let x = left; x <= right + 1; x += 3) {
-            const y = impulses.reduce((sum, wave) => {
-                const distance = Math.abs(x - wave.x);
-                const offset = distance - wave.age * 2.15;
-                return sum + Math.cos(offset * .20) * Math.exp(-offset * offset / 440) * Math.exp(-wave.age / 19) * wave.power;
-            }, 0);
-            ctx.lineTo(x, waterline + y);
+            ctx.lineTo(x, surfaceY(x));
         }
         ctx.lineTo(right, bottom); ctx.closePath();
         ctx.fillStyle = water; ctx.fill();
         ctx.lineWidth = 1.5; ctx.strokeStyle = '#d3fff089'; ctx.stroke();
         for (const { x, y, r, vy, wet } of drops) {
-            const flatten = wet && Math.abs(y - waterline) < r * 1.4 ? .58 : 1 + Math.abs(vy) * .028;
+            const flatten = wet ? cap(.43 + Math.abs(y - surfaceY(x)) / (r * 2.3), .43, 1) : 1 + Math.abs(vy) * .037;
             const shine = ctx.createRadialGradient(x - r * .23, y - r * .3, 1, x, y, r * 1.2);
             shine.addColorStop(0, '#fff1b8'); shine.addColorStop(.42, '#e7ad5dbf'); shine.addColorStop(1, '#c678367d');
-            ctx.beginPath(); ctx.ellipse(x, y, r * (flatten < 1 ? 1.18 : 1), r * flatten, 0, 0, Math.PI * 2);
+            ctx.beginPath(); ctx.ellipse(x, y, r * (flatten < 1 ? Math.min(1.65, 1 / Math.sqrt(flatten)) : 1), r * flatten, 0, 0, Math.PI * 2);
             ctx.fillStyle = shine; ctx.fill(); ctx.strokeStyle = '#ffd78bc9'; ctx.lineWidth = .85; ctx.stroke();
+        }
+        for (let i = splash.length - 1; i >= 0; i--) {
+            const drop = splash[i];
+            drop.age += dt;
+            drop.vy += .23 * dt;
+            drop.x += drop.vx * dt;
+            drop.y += drop.vy * dt;
+            if (drop.age > 25 || (drop.vy > 0 && drop.y >= surfaceY(drop.x))) { splash.splice(i, 1); continue; }
+            ctx.beginPath();
+            ctx.ellipse(drop.x, drop.y, drop.r, drop.r * 1.35, 0, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(229,249,236,${.75 * (1 - drop.age / 25)})`;
+            ctx.fill();
         }
         const rim = height * .36;
         const shine = ctx.createLinearGradient(left, 0, right, 0);
