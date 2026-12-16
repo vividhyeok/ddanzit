@@ -1,3 +1,8 @@
+import { createMaterialToy } from './materialToys';
+import { createQuietScene } from './quietScenes';
+import { createFlowToy } from './flowToys';
+import { createGlassScene } from './glassScene';
+import { createKineticToy } from './kineticToys';
 import { createSlowToy } from './slowToys';
 import { createTouchToy } from './touchToys';
 import { createSurface } from './surfaces';
@@ -34,11 +39,13 @@ export function createEngine(canvas: HTMLCanvasElement, key: string, reduced: bo
         y: number;
         r: number;
         life: number;
-    }[] = [], wipes: Point[] = [];
+    }[] = [];
     let grid = new Uint8Array(1), gw = 1, gh = 1;
-    const frost = document.createElement('canvas');
-    const fc = frost.getContext('2d')!;
     const id = key.replace(/^(toy|creative|rest)-/, '');
+    const glass = id === 'window' || id === 'rain' ? createGlassScene(id) : undefined;
+    const artwork = id === 'island' || id === 'puzzle' ? new Image() : undefined;
+    if (artwork) artwork.src = `${import.meta.env.BASE_URL}art/play-${id}.webp`;
+    const channels: { from: Point; to: Point; made: number }[] = [];
     const rng = (a: number, b: number) => a + Math.random() * (b - a);
     const particle = (x: number, y: number, r = 2): Particle => ({ x, y, ox: x, oy: y, vx: 0, vy: 0, r, color: colors[Math.floor(Math.random() * colors.length)], life: 1 });
     const glassTracks = document.createElement('canvas');
@@ -46,6 +53,8 @@ export function createEngine(canvas: HTMLCanvasElement, key: string, reduced: bo
     let auroraBend = 0, auroraSpeed = 0, auroraCenter = 0, clothThrow: Point = { x: 0, y: 0 };
     const orbits = new WeakMap<Particle, Point[]>();
     let surface: ReturnType<typeof createSurface> | undefined;
+    let kinetic: ReturnType<typeof createKineticToy> | undefined;
+    let keyboardGrip = false;
     let touchToy: ReturnType<typeof createTouchToy> | undefined;
     function setup() {
         const rect = canvas.getBoundingClientRect();
@@ -59,6 +68,11 @@ export function createEngine(canvas: HTMLCanvasElement, key: string, reduced: bo
             surface?.dispose();
             surface = createSurface(id, w, h);
         }
+        if (id === 'stones' || id === 'magnet' || id === 'marbles' || id === 'pendulum') kinetic = createKineticToy(id, w, h);
+        if (id === 'oil' || id === 'dyes') kinetic = createMaterialToy(id, w, h);
+        keyboardGrip = false;
+        if (id === 'dusk' || id === 'cloudsea' || id === 'fireflies') touchToy = createQuietScene(id, w, h);
+        if (id === 'rosette' || id === 'strings') touchToy = createFlowToy(id, w, h);
         if (id === 'weave' || id === 'tiles') touchToy = createTouchToy(id, w, h);
         if (id === 'garden' || id === 'connect' || id === 'windmills') touchToy = createSlowToy(id, w, h);
         if (id === 'rain') {
@@ -71,17 +85,10 @@ export function createEngine(canvas: HTMLCanvasElement, key: string, reduced: bo
         particles = [];
         rings = [];
         marks = [];
-        wipes = [];
+        channels.length = 0;
+        glass?.resize(w, h);
         leafX = w * .62;
         leafY = h * .42;
-        if (id === 'window') {
-            frost.width = canvas.width;
-            frost.height = canvas.height;
-            fc.setTransform(d, 0, 0, d, 0, 0);
-            fc.globalCompositeOperation = 'source-over';
-            fc.fillStyle = '#d5ded9';
-            fc.fillRect(0, 0, w, h);
-        }
         gw = Math.max(1, Math.floor(w / 4));
         gh = Math.max(1, Math.floor(h / 4));
         grid = new Uint8Array(gw * gh);
@@ -101,7 +108,7 @@ export function createEngine(canvas: HTMLCanvasElement, key: string, reduced: bo
                 q.life = Math.sin(a);
                 particles.push(q);
             }
-        if (['boids', 'magnet', 'bubble', 'rain', 'stars'].includes(id))
+        if (['boids', 'bubble', 'rain', 'stars'].includes(id))
             for (let i = 0; i < (id === 'stars' ? 130 : id === 'bubble' ? 18 : 65); i++) {
                 const q = particle(rng(10, w - 10), rng(0, h), id === 'bubble' ? rng(14, 37) : id === 'rain' ? rng(2, 6) : rng(1, 3));
                 q.vx = rng(-1, 1);
@@ -124,9 +131,6 @@ export function createEngine(canvas: HTMLCanvasElement, key: string, reduced: bo
                 q.life = i % 3;
                 particles.push(q);
             }
-        if (id === 'stones')
-            for (let i = 0; i < 7; i++)
-                particles.push(particle(w * .24 + (i % 3) * w * .26, h * .55 + Math.floor(i / 3) * 45, 23 - i));
         if (id === 'puzzle')
             for (let i = 0; i < 6; i++) {
                 const q = particle(w * .27 + (i % 2) * w * .46, h * .35 + Math.floor(i / 2) * h * .16, 35);
@@ -163,7 +167,7 @@ export function createEngine(canvas: HTMLCanvasElement, key: string, reduced: bo
         input(e);
         prev = { ...p };
         canvas.setPointerCapture(e.pointerId);
-        if (['hue', 'island', 'stones', 'puzzle', 'cloth'].includes(id)) {
+        if (['hue', 'island', 'puzzle', 'cloth'].includes(id)) {
             let best = 65;
             drag = -1;
             particles.forEach((q, i) => { const d = Math.hypot(q.x - p.x, q.y - p.y); if (d < best) {
@@ -199,6 +203,8 @@ export function createEngine(canvas: HTMLCanvasElement, key: string, reduced: bo
         draw(1); }
     function end(e: PointerEvent) {
         down = false;
+        kinetic?.release();
+        keyboardGrip = false;
         if (canvas.hasPointerCapture(e.pointerId))
             canvas.releasePointerCapture(e.pointerId);
         if (id === 'hue' && drag >= 0) {
@@ -229,22 +235,13 @@ export function createEngine(canvas: HTMLCanvasElement, key: string, reduced: bo
     }
     function interact(first = false) {
         touchToy?.touch(p, first);
+        kinetic?.touch(p, first);
         if (['vanish', 'kaleido'].includes(id)) {
             marks.push({ a: { ...prev }, b: { ...p }, life: 1, color: colors[Math.floor((t * .15) % colors.length)] });
             if (marks.length > 1800)
                 marks.shift();
         }
-        if (id === 'window') {
-            fc.save();
-            fc.globalCompositeOperation = 'destination-out';
-            fc.beginPath();
-            fc.moveTo(prev.x, prev.y);
-            fc.lineTo(p.x + .01, p.y);
-            fc.lineCap = 'round';
-            fc.lineWidth = 64;
-            fc.stroke();
-            fc.restore();
-        }
+        if (id === 'window') glass?.wipe(prev, p);
         const dx = clamp(p.x - prev.x, -42, 42), dy = clamp(p.y - prev.y, -42, 42);
         surface?.inject(p.x, p.y, dx, dy);
         if (id === 'cloth') clothThrow = { x: dx * .6 + clothThrow.x * .4, y: dy * .6 + clothThrow.y * .4 };
@@ -271,15 +268,14 @@ export function createEngine(canvas: HTMLCanvasElement, key: string, reduced: bo
                 const x = clamp(Math.floor(p.x / 4) + Math.floor(rng(-4, 5)), 0, gw - 1), y = clamp(Math.floor(p.y / 4) + Math.floor(rng(-3, 3)), 0, gh - 1);
                 grid[y * gw + x] = 1 + Math.floor(rng(0, 4));
             }
-        if (['island', 'stones', 'puzzle', 'hue'].includes(id) && drag >= 0) {
+        if (['island', 'puzzle', 'hue'].includes(id) && drag >= 0) {
             particles[drag].x = p.x;
             particles[drag].y = p.y;
         }
-        if (id === 'rain')
-            particles.forEach(q => { if (Math.abs(q.x - p.x) < 20 && Math.abs(q.y - p.y) < 65) {
-                q.x = p.x;
-                q.vy += .8;
-            } });
+        if (id === 'rain' && Math.hypot(dx, dy) > 2) {
+            channels.push({ from: { ...prev }, to: { ...p }, made: t });
+            if (channels.length > 130) channels.shift();
+        }
         if (id === 'bubble') {
             const hit = particles.find(q => Math.hypot(q.x - p.x, q.y - p.y) < q.r + 8);
             if (hit) {
@@ -309,7 +305,9 @@ export function createEngine(canvas: HTMLCanvasElement, key: string, reduced: bo
         const dark = ['particles', 'fluid', 'boids', 'orbit', 'aurora', 'stars', 'tone', 'kaleido', 'crystal'].includes(id);
         c.fillStyle = dark ? '#172729' : '#ecece2';
         c.fillRect(0, 0, w, h);
-        if (touchToy) {
+        if (kinetic) {
+            kinetic.draw(c, dt);
+        } else if (touchToy) {
             touchToy.draw(c, dt);
         } else if (surface) {
             surface.render(c, dt, t);
@@ -526,9 +524,6 @@ export function createEngine(canvas: HTMLCanvasElement, key: string, reduced: bo
                 break;
             }
         }
-        else if (id === 'magnet') {
-            particles.forEach(q => { const tx = down ? p.x : q.ox, ty = down ? p.y : q.oy, dx = tx - q.x, dy = ty - q.y; q.vx = (q.vx + dx * .002 * dt) * .94; q.vy = (q.vy + dy * .002 * dt) * .94; q.x += q.vx * dt; q.y += q.vy * dt; c.save(); c.translate(q.x, q.y); c.rotate(Math.atan2(dy, dx)); c.fillStyle = '#6c8e83'; c.fillRect(-7, -2, 14, 4); c.restore(); });
-        }
         else if (id === 'bubble') {
             particles.forEach(q => { q.vx *= Math.pow(.965, dt); q.vy *= Math.pow(.965, dt); q.y += (q.vy - .15) * dt; q.x += (q.vx + Math.sin(t * .4 + q.ox) * .12) * dt; if (q.y < -q.r)
                 q.y = h + q.r; const g = c.createRadialGradient(q.x - q.r * .3, q.y - q.r * .3, 1, q.x, q.y, q.r); g.addColorStop(0, '#ffffff80'); g.addColorStop(.8, '#d4d8e010'); g.addColorStop(1, '#94afb380'); circle(q.x, q.y, q.r, g as unknown as string); c.beginPath(); c.arc(q.x - 2, q.y - 2, q.r * .8, 3.6, 4.8); c.strokeStyle = '#ffffffc0'; c.lineWidth = 2; c.stroke(); });
@@ -544,37 +539,63 @@ export function createEngine(canvas: HTMLCanvasElement, key: string, reduced: bo
             }
         }
         else if (id === 'rain') {
-            landscape();
+            if (!glass?.draw(c)) landscape();
+            while (channels.length && t - channels[0].made > 9) channels.shift();
+            for (const channel of channels) {
+                const fade = Math.max(0, 1 - (t - channel.made) / 9);
+                c.beginPath();
+                c.moveTo(channel.from.x, channel.from.y);
+                c.lineTo(channel.to.x, channel.to.y);
+                c.lineCap = 'round';
+                c.lineWidth = 11;
+                c.strokeStyle = `rgba(12,18,36,${fade * .24})`;
+                c.stroke();
+                c.lineWidth = 2.5;
+                c.strokeStyle = `rgba(243,207,159,${fade * .22})`;
+                c.stroke();
+            }
             track.globalCompositeOperation = 'destination-out';
-            track.fillStyle = `rgba(0,0,0,${Math.min(.06, dt * .023)})`;
+            track.fillStyle = `rgba(0,0,0,${Math.min(.09, dt * .038)})`;
             track.fillRect(0, 0, w, h);
             track.globalCompositeOperation = 'source-over';
-            track.strokeStyle = '#f0faff45';
             track.lineCap = 'round';
-            for (const drop of particles) {
-                track.lineWidth = Math.max(1, drop.r * .75);
-                track.beginPath();
-                track.moveTo(drop.x, drop.y);
-                track.lineTo(drop.x, drop.y - Math.max(2, drop.vy * 5));
-                track.stroke();
-            }
             c.drawImage(glassTracks, 0, 0, w, h);
-            c.fillStyle = '#dce8e7a0';
-            c.fillRect(0, 0, w, h);
-            particles.forEach(q => { q.vy = Math.min(2, q.vy + .008 * q.r * dt); q.y += Math.max(0, q.vy) * dt; if (q.y > h) {
-                q.y = -10;
-                q.x = rng(0, w);
-                q.vy = 0;
-            } c.beginPath(); c.ellipse(q.x, q.y, q.r * .7, q.r * 1.3, 0, 0, TAU); c.fillStyle = '#f2f8f575'; c.fill(); c.strokeStyle = '#5d817d70'; c.stroke(); });
-            for (let i = particles.length - 1; i >= 0; i--)
-                for (let j = 0; j < i; j++)
-                    if (Math.hypot(particles[i].x - particles[j].x, particles[i].y - particles[j].y) < particles[i].r + particles[j].r) {
-                        particles[j].r = Math.min(12, Math.hypot(particles[i].r, particles[j].r));
-                        particles[j].vy += .1;
-                        particles[i].x = rng(0, w);
-                        particles[i].y = -20;
-                        particles[i].r = rng(2, 4);
-                    }
+            for (const drop of particles) {
+                const startX = drop.x, startY = drop.y;
+                let nearest = 30, aimX = drop.x, follows = false;
+                for (const { from, to } of channels) {
+                    const dy = to.y - from.y;
+                    if (Math.abs(dy) < 2) continue;
+                    const amount = (drop.y + 8 - from.y) / dy;
+                    if (amount < 0 || amount > 1) continue;
+                    const x = from.x + (to.x - from.x) * amount;
+                    const distance = Math.abs(x - drop.x);
+                    if (distance < nearest) { nearest = distance; aimX = x; follows = true; }
+                }
+                drop.vx = (drop.vx + clamp((aimX - drop.x) * .15, -1.1, 1.1) * dt) * Math.pow(.82, dt);
+                drop.vy = Math.min(follows ? 3.1 : 2.25, drop.vy + (follows ? .045 : .011) * drop.r * dt);
+                drop.x += drop.vx * dt;
+                drop.y += Math.max(.16, drop.vy) * dt;
+                track.strokeStyle = follows ? '#f5c98d52' : '#c5d9ef30';
+                track.lineWidth = Math.max(1, drop.r * .53);
+                track.beginPath();
+                track.moveTo(startX, startY);
+                track.lineTo(drop.x, drop.y);
+                track.stroke();
+                if (drop.y > h + 10) { drop.y = -10; drop.x = rng(0, w); drop.vy = 0; drop.vx = 0; }
+                glass?.refract(c, drop.x, drop.y, drop.r, drop.vy);
+            }
+            for (let i = particles.length - 1; i >= 0; i--) for (let j = 0; j < i; j++) {
+                const a = particles[i], b = particles[j];
+                if (Math.hypot(a.x - b.x, a.y - b.y) >= (a.r + b.r) * .72) continue;
+                const mix = a.r ** 2 / (a.r ** 2 + b.r ** 2);
+                b.x += (a.x - b.x) * mix;
+                b.vx += (a.vx - b.vx) * mix;
+                b.vy = Math.min(3.1, Math.max(a.vy, b.vy) + .2);
+                b.r = Math.min(12, Math.hypot(a.r, b.r));
+                a.x = rng(0, w); a.y = -rng(8, 180); a.r = rng(2, 4); a.vx = 0; a.vy = 0;
+                break;
+            }
         }
         else if (id === 'crystal') {
             particles.forEach(q => { q.life = Math.min(1, q.life + dt * .006); c.save(); c.translate(q.x, q.y); c.strokeStyle = '#b8d6ce'; c.lineWidth = 1; for (let k = 0; k < 6; k++) {
@@ -626,8 +647,7 @@ export function createEngine(canvas: HTMLCanvasElement, key: string, reduced: bo
             c.globalAlpha = 1;
         }
         else if (id === 'window') {
-            landscape();
-            c.drawImage(frost, 0, 0, w, h);
+            if (!glass?.draw(c)) landscape();
         }
         else if (id === 'hue') {
             particles.forEach((q, i) => { c.fillStyle = `hsl(${150 + q.life * 13},25%,${38 + q.life * 6}%)`; c.beginPath(); c.roundRect(q.x - 18, q.y - 72, 36, 144, 10); c.fill(); if (i === drag) {
@@ -637,13 +657,24 @@ export function createEngine(canvas: HTMLCanvasElement, key: string, reduced: bo
             } });
         }
         else if (id === 'island') {
-            c.fillStyle = '#cbded7';
+            c.fillStyle = '#174c4a';
             c.fillRect(0, 0, w, h);
-            c.beginPath();
-            c.ellipse(w * .5, h * .52, w * .4, h * .22, 0, 0, TAU);
-            c.fillStyle = '#d9d2a8';
-            c.fill();
-            particles.forEach(q => { if (q.life === 0) {
+            if (artwork?.naturalWidth) {
+                const scale = Math.min(w / artwork.naturalWidth, h / artwork.naturalHeight);
+                const imageW = artwork.naturalWidth * scale, imageH = artwork.naturalHeight * scale;
+                c.drawImage(artwork, (w - imageW) / 2, (h - imageH) / 2, imageW, imageH);
+            } else {
+                c.beginPath();
+                c.ellipse(w * .5, h * .52, w * .4, h * .22, 0, 0, TAU);
+                c.fillStyle = '#d9d2a8';
+                c.fill();
+            }
+            particles.forEach(q => {
+                c.beginPath();
+                c.ellipse(q.x + 7, q.y + 8, 18, 8, -.17, 0, TAU);
+                c.fillStyle = '#122e3358';
+                c.fill();
+                if (q.life === 0) {
                 c.fillStyle = '#7f6c50';
                 c.fillRect(q.x - 3, q.y, 6, 25);
                 circle(q.x, q.y - 8, 18, '#648674');
@@ -666,39 +697,29 @@ export function createEngine(canvas: HTMLCanvasElement, key: string, reduced: bo
                 circle(q.x, q.y, 4, '#ebd69c');
             } });
         }
-        else if (id === 'stones') {
-            c.fillStyle = '#d4d6c7';
-            c.fillRect(0, h * .83, w, h * .17);
-            particles.forEach((q, i) => { if (i !== drag) {
-                q.vy += .12 * dt;
-                q.y += q.vy * dt;
-                const floor = h * .83 - q.r * .6;
-                if (q.y > floor) {
-                    q.y = floor;
-                    q.vy = 0;
-                }
-                particles.forEach((b, j) => { if (i !== j && q.y < b.y && Math.abs(q.x - b.x) < q.r + b.r - 12 && q.y + q.r * .6 > b.y - b.r * .6) {
-                    q.y = b.y - (q.r + b.r) * .6;
-                    q.vy = 0;
-                    if (Math.abs(q.x - b.x) > b.r * .65)
-                        q.x += Math.sign(q.x - b.x) * .2 * dt;
-                } });
-            }
-            else
-                q.vy = 0; c.beginPath(); c.ellipse(q.x, q.y, q.r, q.r * .6, Math.sin(i) * .15, 0, TAU); c.fillStyle = ['#82948b', '#9ca79b', '#b6b6a4'][i % 3]; c.fill(); });
-        }
         else if (id === 'puzzle') {
-            c.strokeStyle = '#a5b8a650';
+            const background = c.createLinearGradient(0, 0, w, h);
+            background.addColorStop(0, '#d8c6ae');
+            background.addColorStop(1, '#756b7d');
+            c.fillStyle = background;
+            c.fillRect(0, 0, w, h);
+            c.strokeStyle = '#fff7d48c';
+            c.lineWidth = 1;
             c.strokeRect(w / 2 - 80, h / 2 - 120, 160, 240);
-            particles.forEach(q => { const col = q.life % 2, row = Math.floor(q.life / 2); c.save(); c.beginPath(); c.rect(q.x - 40, q.y - 40, 80, 80); c.clip(); c.translate(q.x - 40 - col * 80, q.y - 40 - row * 80); const g = c.createLinearGradient(0, 0, 0, 240); g.addColorStop(0, '#b7ccc7'); g.addColorStop(1, '#f0d9ae'); c.fillStyle = g; c.fillRect(0, 0, 160, 240); circle(115, 55, 20, '#f9e5b4'); for (let j = 0; j < 3; j++) {
-                c.beginPath();
-                c.moveTo(0, 240);
-                for (let x = 0; x <= 160; x += 5)
-                    c.lineTo(x, 140 + j * 30 + Math.sin(x * .025 + j) * 25);
-                c.lineTo(160, 240);
-                c.fillStyle = ['#95ab92', '#6e9581', '#456e65'][j];
-                c.fill();
-            } c.restore(); c.strokeStyle = '#f5f3ed'; c.lineWidth = 2; c.strokeRect(q.x - 40, q.y - 40, 80, 80); });
+            particles.forEach((q, i) => {
+                const col = q.life % 2, row = Math.floor(q.life / 2);
+                c.fillStyle = i === drag ? '#1e193e56' : '#22171932';
+                c.fillRect(q.x - 36, q.y - 33, 80, 80);
+                if (artwork?.naturalWidth) {
+                    const sourceW = artwork.naturalWidth / 2, sourceH = artwork.naturalHeight / 3;
+                    c.drawImage(artwork, col * sourceW, row * sourceH, sourceW, sourceH, q.x - 40, q.y - 40, 80, 80);
+                } else {
+                    c.fillStyle = colors[(row * 2 + col) % colors.length];
+                    c.fillRect(q.x - 40, q.y - 40, 80, 80);
+                }
+                c.strokeStyle = '#fff4df92';
+                c.strokeRect(q.x - 40, q.y - 40, 80, 80);
+            });
         }
         else if (id === 'tone') {
             for (let i = 0; i < 5; i++) {
@@ -746,7 +767,7 @@ export function createEngine(canvas: HTMLCanvasElement, key: string, reduced: bo
         raf = requestAnimationFrame(frame);
         return;
     } const dt = Math.min((now - last) / 16.667, 2) * (reduced ? .12 : 1); last = now; t += dt / 60; draw(dt); raf = requestAnimationFrame(frame); }
-    function visibility() { cancelAnimationFrame(raf); down = false; last = performance.now(); if (!document.hidden && !disposed)
+    function visibility() { cancelAnimationFrame(raf); down = false; kinetic?.release(); keyboardGrip = false; last = performance.now(); if (!document.hidden && !disposed)
         raf = requestAnimationFrame(frame); }
     function keyboard(e: KeyboardEvent) {
         if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' ', 'Enter'].includes(e.key))
@@ -755,7 +776,7 @@ export function createEngine(canvas: HTMLCanvasElement, key: string, reduced: bo
         if (p.x < 0)
             p = { x: w / 2, y: h / 2 };
         prev = { ...p };
-        const movable = ['cloth', 'island', 'stones', 'puzzle', 'hue'].includes(id);
+        const movable = ['cloth', 'island', 'puzzle', 'hue'].includes(id);
         if (movable && particles.length) {
             if (e.key === 'Enter' || e.key === ' ')
                 keyboardItem = (keyboardItem + 1) % particles.length;
@@ -765,6 +786,14 @@ export function createEngine(canvas: HTMLCanvasElement, key: string, reduced: bo
         }
         p.x = clamp(p.x + (e.key === 'ArrowRight' ? 18 : e.key === 'ArrowLeft' ? -18 : 0), 0, w);
         p.y = clamp(p.y + (e.key === 'ArrowDown' ? 18 : e.key === 'ArrowUp' ? -18 : 0), 0, h);
+        if (kinetic && (e.key === 'Enter' || e.key === ' ')) {
+            if (keyboardGrip) kinetic.release();
+            else kinetic.touch(p, true);
+            keyboardGrip = !keyboardGrip;
+            draw(1);
+            return;
+        }
+        if (kinetic && !keyboardGrip) return;
         down = true;
         interact();
         if (['ripple', 'tone'].includes(id))

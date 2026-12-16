@@ -28,8 +28,13 @@ test('모든 Canvas 놀이의 실제 입력과 캡처', async ({ page }) => {
             y = box.y + box.height * .4;
         }
         if (a.id === 'creative-stones') {
-            x = box.x + box.width * .24;
-            y = box.y + box.height * .55;
+            x = box.x + box.width * .19;
+            y = box.y + box.height * .79 - 17;
+            await page.waitForTimeout(380);
+        }
+        if (a.id === 'toy-pendulum') {
+            x = box.x + box.width / 2 - 62;
+            y = box.y + box.height * .25 + Math.min(box.height * .39, box.width * .65);
         }
         if (a.id === 'creative-puzzle') {
             x = box.x + box.width * .27;
@@ -51,7 +56,7 @@ test('모든 Canvas 놀이의 실제 입력과 캡처', async ({ page }) => {
     }
     expect(errors).toEqual([]);
 });
-test('휴식 10종, 미션·상상 화면과 근거용 실제 캡처', async ({ page }) => {
+test('휴식, 미션·상상 화면과 근거용 실제 캡처', async ({ page }) => {
     test.setTimeout(60000);
     await page.setViewportSize({ width: 390, height: 844 });
     for (const a of evidenceActivities.filter(a => a.group !== 'toy' && a.group !== 'creative')) {

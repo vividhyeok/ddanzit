@@ -15,7 +15,7 @@ describe('콘텐츠 선택', () => {
         const g = choose(activities, [], true, rng).group;
         counts[g] = (counts[g] || 0) + 1;
     } expect(counts.toy / 20000).toBeCloseTo(.3, 1); expect(counts.mission / 20000).toBeCloseTo(.3, 1); expect(counts.creative / 20000).toBeCloseTo(.15, 1); expect(counts.rest / 20000).toBeCloseTo(.15, 1); expect(counts.imagine / 20000).toBeCloseTo(.1, 1); });
-    it('전체 활동에 고유 ID와 근거가 있다', () => { expect(new Set(activities.map(a => a.id)).size).toBe(activities.length); expect(playable).toHaveLength(35); expect(activities.every(a => a.evidenceIds.length > 0)).toBe(true); });
+    it('전체 활동에 고유 ID와 근거가 있다', () => { expect(new Set(activities.map(a => a.id)).size).toBe(activities.length); expect(playable).toHaveLength(44); expect(activities.every(a => a.evidenceIds.length > 0)).toBe(true); });
 });
 describe('설정 개인정보 경계', () => {
     it('허용한 값만 남기고 잘못된 값을 정규화한다', () => { expect(validateSettings({ soundEnabled: 'true', volume: Infinity, thought: '비밀', reducedMotion: 'wrong' })).toEqual(defaults); expect(validateSettings({ volume: 10 })).toMatchObject({ volume: 1 }); expect(Object.keys(validateSettings({ photo: 'image' }))).not.toContain('photo'); });
