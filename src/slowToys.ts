@@ -4,8 +4,9 @@ export type SlowToy = 'garden' | 'connect' | 'windmills';
 
 export function createSlowToy(kind: SlowToy, width: number, height: number) {
     const palette = ['#e8a88e', '#f4cf89', '#b9b6e6', '#a3d5af'];
-    const flowers: (Point & { growth: number; color: string; angle: number })[] = [];
-    const stars: Point[] = [];
+    const flowers: (Point & { growth: number; color: string; angle: number; sway: number; momentum: number })[] = [];
+    const stars: (Point & { glow: number })[] = [];
+    let travelingLight = 0;
     const mills = Array.from({ length: 9 }, (_, i) => ({
         x: width * (.25 + (i % 3) * .25),
         y: height * (.30 + Math.floor(i / 3) * .19),
@@ -22,11 +23,16 @@ export function createSlowToy(kind: SlowToy, width: number, height: number) {
             }
         } else if (kind === 'garden') {
             const last = flowers.at(-1);
+            for (const flower of flowers) {
+                const distance = Math.hypot(flower.x - point.x, flower.y - point.y);
+                if (distance < 72) flower.momentum += (1 - distance / 72) * (flower.x < point.x ? -.06 : .06);
+            }
             if (!first && last && Math.hypot(point.x - last.x, point.y - last.y) < 31) return;
-            flowers.push({ ...point, growth: .2, color: palette[flowers.length % palette.length], angle: flowers.length * 1.6 });
+            flowers.push({ ...point, growth: .2, color: palette[flowers.length % palette.length], angle: flowers.length * 1.6, sway: 0, momentum: 0 });
             if (flowers.length > 65) flowers.shift();
         } else if (first || !stars.length || Math.hypot(point.x - stars.at(-1)!.x, point.y - stars.at(-1)!.y) > 46) {
-            stars.push({ ...point });
+            stars.push({ ...point, glow: 1 });
+            travelingLight = stars.length - 1;
             if (stars.length > 48) stars.shift();
         }
     }
@@ -48,8 +54,15 @@ export function createSlowToy(kind: SlowToy, width: number, height: number) {
                 for (const point of stars.slice(1)) ctx.lineTo(point.x, point.y);
                 ctx.stroke();
             }
-            ctx.fillStyle = '#fff0c0';
-            for (const point of stars) {
+            travelingLight = Math.max(0, travelingLight - dt * .078);
+            for (const [i, point] of stars.entries()) {
+                point.glow *= Math.pow(.977, dt);
+                const shimmer = Math.max(point.glow, Math.exp(-((i - travelingLight) ** 2) * 2) * Math.min(1, travelingLight));
+                ctx.fillStyle = `rgba(255,228,173,${.12 + shimmer * .42})`;
+                ctx.beginPath();
+                ctx.arc(point.x, point.y, 4 + shimmer * 7, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#fff0c0';
                 ctx.beginPath();
                 ctx.arc(point.x, point.y, 3, 0, Math.PI * 2);
                 ctx.fill();
@@ -59,7 +72,9 @@ export function createSlowToy(kind: SlowToy, width: number, height: number) {
                 flower.growth += (1 - flower.growth) * Math.min(1, dt * .075);
                 ctx.save();
                 ctx.translate(flower.x, flower.y);
-                ctx.rotate(flower.angle);
+                flower.momentum = (flower.momentum - flower.sway * .066 * dt) * Math.pow(.90, dt);
+                flower.sway += flower.momentum * dt;
+                ctx.rotate(flower.angle + flower.sway);
                 ctx.scale(flower.growth, flower.growth);
                 ctx.fillStyle = flower.color;
                 for (let n = 0; n < 6; n++) {
@@ -75,7 +90,14 @@ export function createSlowToy(kind: SlowToy, width: number, height: number) {
                 ctx.restore();
             }
         } else {
+            const speeds = mills.map(mill => mill.speed);
             mills.forEach((mill, i) => {
+                const nearby = speeds.reduce((sum, speed, j) => {
+                    if (i === j) return sum;
+                    const distance = Math.hypot(mill.x - mills[j].x, mill.y - mills[j].y);
+                    return sum + speed * Math.max(0, 1 - distance / (radius * 4.5));
+                }, 0);
+                mill.speed = Math.min(.25, mill.speed + nearby * .013 * dt);
                 mill.angle += mill.speed * dt;
                 mill.speed *= Math.pow(.976, dt);
                 ctx.save();

@@ -41,6 +41,9 @@ export function createEngine(canvas: HTMLCanvasElement, key: string, reduced: bo
     const id = key.replace(/^(toy|creative|rest)-/, '');
     const rng = (a: number, b: number) => a + Math.random() * (b - a);
     const particle = (x: number, y: number, r = 2): Particle => ({ x, y, ox: x, oy: y, vx: 0, vy: 0, r, color: colors[Math.floor(Math.random() * colors.length)], life: 1 });
+    const glassTracks = document.createElement('canvas');
+    const track = glassTracks.getContext('2d')!;
+    let auroraBend = 0, auroraSpeed = 0, auroraCenter = 0, clothThrow: Point = { x: 0, y: 0 };
     const orbits = new WeakMap<Particle, Point[]>();
     let surface: ReturnType<typeof createSurface> | undefined;
     let touchToy: ReturnType<typeof createTouchToy> | undefined;
@@ -52,9 +55,19 @@ export function createEngine(canvas: HTMLCanvasElement, key: string, reduced: bo
         canvas.width = Math.round(w * d);
         canvas.height = Math.round(h * d);
         c.setTransform(d, 0, 0, d, 0, 0);
-        if (w > 0 && h > 0 && (id === 'fluid' || id === 'ripple')) surface = createSurface(id, w, h);
+        if (w > 0 && h > 0 && (id === 'fluid' || id === 'ripple')) {
+            surface?.dispose();
+            surface = createSurface(id, w, h);
+        }
         if (id === 'weave' || id === 'tiles') touchToy = createTouchToy(id, w, h);
         if (id === 'garden' || id === 'connect' || id === 'windmills') touchToy = createSlowToy(id, w, h);
+        if (id === 'rain') {
+            glassTracks.width = Math.max(1, Math.round(w));
+            glassTracks.height = Math.max(1, Math.round(h));
+        }
+        auroraCenter = w / 2;
+        auroraBend = 0;
+        auroraSpeed = 0;
         particles = [];
         rings = [];
         marks = [];
@@ -146,6 +159,7 @@ export function createEngine(canvas: HTMLCanvasElement, key: string, reduced: bo
         if (!e.isPrimary || disposed)
             return;
         down = true;
+        clothThrow = { x: 0, y: 0 };
         input(e);
         prev = { ...p };
         canvas.setPointerCapture(e.pointerId);
@@ -161,8 +175,6 @@ export function createEngine(canvas: HTMLCanvasElement, key: string, reduced: bo
             rings.push({ ...p, r: 2, life: 1 });
         if (id === 'tone')
             onTone(p.x / w);
-        if (id === 'bubble')
-            particles = particles.filter(q => Math.hypot(q.x - p.x, q.y - p.y) > q.r + 8);
         if (id === 'orbit' && particles.length < 16) {
             const q = particle(p.x, p.y, rng(3, 7));
             q.vx = -(p.y - h / 2) * .005;
@@ -206,6 +218,11 @@ export function createEngine(canvas: HTMLCanvasElement, key: string, reduced: bo
                 q.y = ty;
             }
         }
+        if (id === 'cloth' && drag >= 0 && e.type === 'pointerup') {
+            const held = particles[drag];
+            held.vx += clothThrow.x * .34;
+            held.vy += clothThrow.y * .34;
+        }
         drag = -1;
         if (reduced)
             draw(0);
@@ -221,11 +238,28 @@ export function createEngine(canvas: HTMLCanvasElement, key: string, reduced: bo
             fc.save();
             fc.globalCompositeOperation = 'destination-out';
             fc.beginPath();
-            fc.arc(p.x, p.y, 33, 0, TAU);
-            fc.fill();
+            fc.moveTo(prev.x, prev.y);
+            fc.lineTo(p.x + .01, p.y);
+            fc.lineCap = 'round';
+            fc.lineWidth = 64;
+            fc.stroke();
             fc.restore();
         }
-        surface?.inject(p.x, p.y, p.x - prev.x, p.y - prev.y);
+        const dx = clamp(p.x - prev.x, -42, 42), dy = clamp(p.y - prev.y, -42, 42);
+        surface?.inject(p.x, p.y, dx, dy);
+        if (id === 'cloth') clothThrow = { x: dx * .6 + clothThrow.x * .4, y: dy * .6 + clothThrow.y * .4 };
+        if (id === 'aurora') {
+            auroraCenter += (p.x - auroraCenter) * .28;
+            auroraSpeed += clamp(dy * .28, -12, 12);
+        }
+        if (id === 'boids') for (const bird of particles) {
+            const distance = Math.hypot(bird.x - p.x, bird.y - p.y);
+            if (distance < 120) {
+                const influence = (1 - distance / 120) * .035;
+                bird.vx += dx * influence;
+                bird.vy += dy * influence;
+            }
+        }
         if (id === 'particles') for (const q of particles) {
             const dx = q.x - p.x, dy = q.y - p.y;
             const force = Math.exp(-(dx * dx + dy * dy) / 5800);
@@ -246,8 +280,20 @@ export function createEngine(canvas: HTMLCanvasElement, key: string, reduced: bo
                 q.x = p.x;
                 q.vy += .8;
             } });
-        if (id === 'bubble')
-            particles = particles.filter(q => Math.hypot(q.x - p.x, q.y - p.y) > q.r + 8);
+        if (id === 'bubble') {
+            const hit = particles.find(q => Math.hypot(q.x - p.x, q.y - p.y) < q.r + 8);
+            if (hit) {
+                rings.push({ x: hit.x, y: hit.y, r: hit.r, life: 1 });
+                if (rings.length > 28) rings.shift();
+                particles = particles.filter(q => q !== hit);
+                for (const other of particles) {
+                    const x = other.x - hit.x, y = other.y - hit.y, distance = Math.hypot(x, y);
+                    const push = Math.max(0, 1 - distance / 155) * 2.7;
+                    other.vx += x / (distance + 1) * push;
+                    other.vy += y / (distance + 1) * push;
+                }
+            }
+        }
         if (id === 'leaf' && down) {
             leafX += (p.x - leafX) * .04;
             leafY += (p.y - leafY) * .04;
@@ -440,26 +486,79 @@ export function createEngine(canvas: HTMLCanvasElement, key: string, reduced: bo
             }
             c.globalAlpha=1;
             circle(w / 2, h / 2, 12, '#e5c599');
-            particles.forEach(q => { const dx = w / 2 - q.x, dy = h / 2 - q.y, d = Math.max(35, Math.hypot(dx, dy)); q.vx = clamp(q.vx + dx / d * .025 * dt, -3, 3); q.vy = clamp(q.vy + dy / d * .025 * dt, -3, 3); q.x += q.vx * dt; q.y += q.vy * dt; if (q.x < 0 || q.x > w)
-                q.vx *= -.8; if (q.y < 0 || q.y > h)
-                q.vy *= -.8; circle(q.x, q.y, q.r, q.color); });
-            for (let i = particles.length - 1; i >= 0; i--)
-                for (let j = 0; j < i; j++)
-                    if (Math.hypot(particles[i].x - particles[j].x, particles[i].y - particles[j].y) < particles[i].r + particles[j].r) {
-                        particles[j].r = Math.min(14, Math.hypot(particles[j].r, particles[i].r));
-                        particles.splice(i, 1);
-                        break;
-                    }
+            for (const body of particles) {
+                const dx = w / 2 - body.x, dy = h / 2 - body.y;
+                const center = Math.max(26, Math.hypot(dx, dy));
+                body.vx += dx * 75 / (center * center * center) * dt;
+                body.vy += dy * 75 / (center * center * center) * dt;
+            }
+            for (let i = 0; i < particles.length; i++) for (let j = i + 1; j < particles.length; j++) {
+                const a = particles[i], b = particles[j];
+                const dx = b.x - a.x, dy = b.y - a.y, distance = Math.max(12, Math.hypot(dx, dy));
+                const force = dt * .65 / (distance * distance * distance);
+                a.vx += dx * b.r ** 2 * force;
+                a.vy += dy * b.r ** 2 * force;
+                b.vx -= dx * a.r ** 2 * force;
+                b.vy -= dy * a.r ** 2 * force;
+            }
+            for (const body of particles) {
+                body.vx = clamp(body.vx, -3, 3);
+                body.vy = clamp(body.vy, -3, 3);
+                body.x += body.vx * dt;
+                body.y += body.vy * dt;
+                if (body.x < 0 || body.x > w) { body.x = clamp(body.x, 0, w); body.vx *= -.8; }
+                if (body.y < 0 || body.y > h) { body.y = clamp(body.y, 0, h); body.vy *= -.8; }
+                const halo = c.createRadialGradient(body.x, body.y, 0, body.x, body.y, body.r * 3);
+                halo.addColorStop(0, body.color);
+                halo.addColorStop(1, 'transparent');
+                c.fillStyle = halo;
+                c.fillRect(body.x - body.r * 3, body.y - body.r * 3, body.r * 6, body.r * 6);
+                circle(body.x, body.y, body.r, body.color);
+            }
+            for (let i = particles.length - 1; i >= 0; i--) for (let j = 0; j < i; j++) {
+                const a = particles[i], b = particles[j];
+                if (Math.hypot(a.x - b.x, a.y - b.y) >= a.r + b.r) continue;
+                const share = a.r ** 2 / (a.r ** 2 + b.r ** 2);
+                b.vx += (a.vx - b.vx) * share;
+                b.vy += (a.vy - b.vy) * share;
+                b.r = Math.min(14, Math.hypot(a.r, b.r));
+                particles.splice(i, 1);
+                break;
+            }
         }
         else if (id === 'magnet') {
             particles.forEach(q => { const tx = down ? p.x : q.ox, ty = down ? p.y : q.oy, dx = tx - q.x, dy = ty - q.y; q.vx = (q.vx + dx * .002 * dt) * .94; q.vy = (q.vy + dy * .002 * dt) * .94; q.x += q.vx * dt; q.y += q.vy * dt; c.save(); c.translate(q.x, q.y); c.rotate(Math.atan2(dy, dx)); c.fillStyle = '#6c8e83'; c.fillRect(-7, -2, 14, 4); c.restore(); });
         }
         else if (id === 'bubble') {
-            particles.forEach(q => { q.y -= .15 * dt; q.x += Math.sin(t * .4 + q.ox) * .12 * dt; if (q.y < -q.r)
+            particles.forEach(q => { q.vx *= Math.pow(.965, dt); q.vy *= Math.pow(.965, dt); q.y += (q.vy - .15) * dt; q.x += (q.vx + Math.sin(t * .4 + q.ox) * .12) * dt; if (q.y < -q.r)
                 q.y = h + q.r; const g = c.createRadialGradient(q.x - q.r * .3, q.y - q.r * .3, 1, q.x, q.y, q.r); g.addColorStop(0, '#ffffff80'); g.addColorStop(.8, '#d4d8e010'); g.addColorStop(1, '#94afb380'); circle(q.x, q.y, q.r, g as unknown as string); c.beginPath(); c.arc(q.x - 2, q.y - 2, q.r * .8, 3.6, 4.8); c.strokeStyle = '#ffffffc0'; c.lineWidth = 2; c.stroke(); });
+            rings = rings.filter(ring => ring.life > 0);
+            for (const ring of rings) {
+                ring.r += dt * .8;
+                ring.life -= dt * .035;
+                c.strokeStyle = `rgba(165,186,193,${Math.max(0, ring.life) * .68})`;
+                c.lineWidth = 1.3;
+                c.beginPath();
+                c.arc(ring.x, ring.y, ring.r, 0, TAU);
+                c.stroke();
+            }
         }
         else if (id === 'rain') {
             landscape();
+            track.globalCompositeOperation = 'destination-out';
+            track.fillStyle = `rgba(0,0,0,${Math.min(.06, dt * .023)})`;
+            track.fillRect(0, 0, w, h);
+            track.globalCompositeOperation = 'source-over';
+            track.strokeStyle = '#f0faff45';
+            track.lineCap = 'round';
+            for (const drop of particles) {
+                track.lineWidth = Math.max(1, drop.r * .75);
+                track.beginPath();
+                track.moveTo(drop.x, drop.y);
+                track.lineTo(drop.x, drop.y - Math.max(2, drop.vy * 5));
+                track.stroke();
+            }
+            c.drawImage(glassTracks, 0, 0, w, h);
             c.fillStyle = '#dce8e7a0';
             c.fillRect(0, 0, w, h);
             particles.forEach(q => { q.vy = Math.min(2, q.vy + .008 * q.r * dt); q.y += Math.max(0, q.vy) * dt; if (q.y > h) {
@@ -494,10 +593,13 @@ export function createEngine(canvas: HTMLCanvasElement, key: string, reduced: bo
             } c.restore(); });
         }
         else if (id === 'aurora') {
+            const target = down ? (p.y - h * .5) * .47 : 0;
+            auroraSpeed = (auroraSpeed + (target - auroraBend) * .022 * dt) * Math.pow(.91, dt);
+            auroraBend += auroraSpeed * dt;
             for (let j = 0; j < 32; j++) {
                 c.beginPath();
                 for (let x = 0; x <= w; x += 6) {
-                    const y = h * .45 + Math.sin(x * .009 + t * .13 + j * .03) * h * .15 + Math.cos(x * .018 - j * .06) * 22 + (down ? Math.exp(-Math.pow((x - p.x) / 100, 2)) * (p.y - h * .5) * .5 : 0);
+                    const y = h * .45 + Math.sin(x * .009 + t * .13 + j * .03) * h * .15 + Math.cos(x * .018 - j * .06) * 22 + Math.exp(-Math.pow((x - auroraCenter) / 110, 2)) * auroraBend;
                     c.lineTo(x, y + j * 2);
                 }
                 c.strokeStyle = `hsla(${145 + j * 2},38%,68%,${.06 + Math.sin(j / 32 * Math.PI) * .18})`;
@@ -710,5 +812,5 @@ export function createEngine(canvas: HTMLCanvasElement, key: string, reduced: bo
     setup();
     last = performance.now();
     raf = requestAnimationFrame(frame);
-    return { dispose() { disposed = true; cancelAnimationFrame(raf); observer.disconnect(); document.removeEventListener('visibilitychange', visibility); canvas.removeEventListener('pointerdown', begin); canvas.removeEventListener('pointermove', move); canvas.removeEventListener('pointerup', end); canvas.removeEventListener('pointercancel', end); canvas.removeEventListener('keydown', keyboard); } };
+    return { dispose() { disposed = true; surface?.dispose(); cancelAnimationFrame(raf); observer.disconnect(); document.removeEventListener('visibilitychange', visibility); canvas.removeEventListener('pointerdown', begin); canvas.removeEventListener('pointermove', move); canvas.removeEventListener('pointerup', end); canvas.removeEventListener('pointercancel', end); canvas.removeEventListener('keydown', keyboard); } };
 }
