@@ -2311,5 +2311,341 @@
     "rendererKey": "imagine-card",
     "localAssetId": "workshop",
     "canPlayMuted": true
+  },
+  {
+    "id": "mission-refresh-music-1",
+    "group": "mission",
+    "title": "가장 가까운 소리와 가장 먼 소리 하나씩 듣기.",
+    "environment": "any",
+    "evidenceIds": [
+      "R10"
+    ],
+    "rendererKey": "mission-card",
+    "localAssetId": "music",
+    "canPlayMuted": true
+  },
+  {
+    "id": "mission-refresh-music-2",
+    "group": "mission",
+    "title": "같은 탁자를 손가락 끝과 손바닥으로 두드려 소리 비교하기.",
+    "environment": "any",
+    "evidenceIds": [
+      "R10"
+    ],
+    "rendererKey": "mission-card",
+    "localAssetId": "music",
+    "canPlayMuted": true
+  },
+  {
+    "id": "mission-refresh-music-3",
+    "group": "mission",
+    "title": "한 손으로 박자를 짚고 다른 손으로 한 박자 늦게 따라가기.",
+    "environment": "any",
+    "evidenceIds": [
+      "R10"
+    ],
+    "rendererKey": "mission-card",
+    "localAssetId": "music",
+    "canPlayMuted": true
+  },
+  {
+    "id": "mission-refresh-music-4",
+    "group": "mission",
+    "title": "익숙한 멜로디를 한 마디만 흥얼거리기.",
+    "environment": "any",
+    "evidenceIds": [
+      "R10"
+    ],
+    "rendererKey": "mission-card",
+    "localAssetId": "music",
+    "canPlayMuted": true
+  },
+  {
+    "id": "mission-refresh-sky-1",
+    "group": "mission",
+    "title": "구름과 하늘 사이에서 가장 밝은 곳 찾기.",
+    "environment": "any",
+    "evidenceIds": [
+      "R10"
+    ],
+    "rendererKey": "mission-card",
+    "localAssetId": "sky",
+    "canPlayMuted": true
+  },
+  {
+    "id": "mission-refresh-sky-2",
+    "group": "mission",
+    "title": "창틀로 하늘을 작은 그림처럼 잘라 보기.",
+    "environment": "any",
+    "evidenceIds": [
+      "R10"
+    ],
+    "rendererKey": "mission-card",
+    "localAssetId": "sky",
+    "canPlayMuted": true
+  },
+  {
+    "id": "mission-refresh-sky-3",
+    "group": "mission",
+    "title": "하늘을 닮은 색을 방 안에서 하나 찾기.",
+    "environment": "any",
+    "evidenceIds": [
+      "R10"
+    ],
+    "rendererKey": "mission-card",
+    "localAssetId": "sky",
+    "canPlayMuted": true
+  },
+  {
+    "id": "mission-refresh-sky-4",
+    "group": "mission",
+    "title": "창문 너머 움직이는 것 하나와 가만히 있는 것 하나 보기.",
+    "environment": "any",
+    "evidenceIds": [
+      "R10"
+    ],
+    "rendererKey": "mission-card",
+    "localAssetId": "sky",
+    "canPlayMuted": true
+  },
+  {
+    "id": "mission-refresh-paper-1",
+    "group": "mission",
+    "title": "종이 모서리를 접어 작은 지붕 만들기.",
+    "environment": "any",
+    "evidenceIds": [
+      "R10"
+    ],
+    "rendererKey": "mission-card",
+    "localAssetId": "paper",
+    "canPlayMuted": true
+  },
+  {
+    "id": "mission-refresh-paper-2",
+    "group": "mission",
+    "title": "종이에 동그라미 세 개를 겹쳐 새 모양 찾기.",
+    "environment": "any",
+    "evidenceIds": [
+      "R10"
+    ],
+    "rendererKey": "mission-card",
+    "localAssetId": "paper",
+    "canPlayMuted": true
+  },
+  {
+    "id": "mission-refresh-paper-3",
+    "group": "mission",
+    "title": "가까운 물건의 윤곽을 종이에 한 줄로 그려보기.",
+    "environment": "any",
+    "evidenceIds": [
+      "R10"
+    ],
+    "rendererKey": "mission-card",
+    "localAssetId": "paper",
+    "canPlayMuted": true
+  },
+  {
+    "id": "mission-refresh-paper-4",
+    "group": "mission",
+    "title": "종이를 말아 작은 망원경처럼 방 안 들여다보기.",
+    "environment": "any",
+    "evidenceIds": [
+      "R10"
+    ],
+    "rendererKey": "mission-card",
+    "localAssetId": "paper",
+    "canPlayMuted": true
+  },
+  {
+    "id": "mission-refresh-objects-1",
+    "group": "mission",
+    "title": "책 세 권에서 제목의 첫 글자만 읽어보기.",
+    "environment": "any",
+    "evidenceIds": [
+      "R10"
+    ],
+    "rendererKey": "mission-card",
+    "localAssetId": "objects",
+    "canPlayMuted": true
+  },
+  {
+    "id": "mission-refresh-objects-2",
+    "group": "mission",
+    "title": "주변 물건 중 투명한 것과 빛을 반사하는 것 찾기.",
+    "environment": "any",
+    "evidenceIds": [
+      "R10"
+    ],
+    "rendererKey": "mission-card",
+    "localAssetId": "objects",
+    "canPlayMuted": true
+  },
+  {
+    "id": "mission-refresh-objects-3",
+    "group": "mission",
+    "title": "양손에 가벼운 물건 하나씩 올려 무게 비교하기.",
+    "environment": "any",
+    "evidenceIds": [
+      "R10"
+    ],
+    "rendererKey": "mission-card",
+    "localAssetId": "objects",
+    "canPlayMuted": true
+  },
+  {
+    "id": "mission-refresh-objects-4",
+    "group": "mission",
+    "title": "펜을 천천히 굴려 어디에서 멈추는지 보기.",
+    "environment": "any",
+    "evidenceIds": [
+      "R10"
+    ],
+    "rendererKey": "mission-card",
+    "localAssetId": "objects",
+    "canPlayMuted": true
+  },
+  {
+    "id": "imagine-refresh-space-1",
+    "group": "imagine",
+    "title": "별빛을 접어 봉투에 넣으면 어떤 색이 비칠까?",
+    "environment": "any",
+    "evidenceIds": [
+      "R08"
+    ],
+    "rendererKey": "imagine-card",
+    "localAssetId": "space",
+    "canPlayMuted": true
+  },
+  {
+    "id": "imagine-refresh-space-2",
+    "group": "imagine",
+    "title": "달 표면에 저녁 시장이 열리면 어디서 빛을 빌릴까?",
+    "environment": "any",
+    "evidenceIds": [
+      "R08"
+    ],
+    "rendererKey": "imagine-card",
+    "localAssetId": "space",
+    "canPlayMuted": true
+  },
+  {
+    "id": "imagine-refresh-space-3",
+    "group": "imagine",
+    "title": "행성이 한 바퀴 돌 때마다 향기가 난다면 태양계는 어떤 향일까?",
+    "environment": "any",
+    "evidenceIds": [
+      "R08"
+    ],
+    "rendererKey": "imagine-card",
+    "localAssetId": "space",
+    "canPlayMuted": true
+  },
+  {
+    "id": "imagine-refresh-space-4",
+    "group": "imagine",
+    "title": "별자리 사이에 산책길을 내면 어느 별에서 쉬고 싶을까?",
+    "environment": "any",
+    "evidenceIds": [
+      "R08"
+    ],
+    "rendererKey": "imagine-card",
+    "localAssetId": "space",
+    "canPlayMuted": true
+  },
+  {
+    "id": "imagine-refresh-city-1",
+    "group": "imagine",
+    "title": "도시의 벤치가 해를 따라 조금씩 돌아간다면?",
+    "environment": "any",
+    "evidenceIds": [
+      "R08"
+    ],
+    "rendererKey": "imagine-card",
+    "localAssetId": "city",
+    "canPlayMuted": true
+  },
+  {
+    "id": "imagine-refresh-city-2",
+    "group": "imagine",
+    "title": "동네 지도에서 길 대신 냄새로 방향을 알려준다면?",
+    "environment": "any",
+    "evidenceIds": [
+      "R08"
+    ],
+    "rendererKey": "imagine-card",
+    "localAssetId": "city",
+    "canPlayMuted": true
+  },
+  {
+    "id": "imagine-refresh-city-3",
+    "group": "imagine",
+    "title": "집마다 지붕에 작은 구름을 하나씩 기른다면?",
+    "environment": "any",
+    "evidenceIds": [
+      "R08"
+    ],
+    "rendererKey": "imagine-card",
+    "localAssetId": "city",
+    "canPlayMuted": true
+  },
+  {
+    "id": "imagine-refresh-city-4",
+    "group": "imagine",
+    "title": "밤에만 나타나는 골목은 낮에 어디로 사라질까?",
+    "environment": "any",
+    "evidenceIds": [
+      "R08"
+    ],
+    "rendererKey": "imagine-card",
+    "localAssetId": "city",
+    "canPlayMuted": true
+  },
+  {
+    "id": "imagine-refresh-nature-1",
+    "group": "imagine",
+    "title": "가을 잎이 땅에 닿기 전에 한 음씩 낸다면 어떤 곡이 될까?",
+    "environment": "any",
+    "evidenceIds": [
+      "R08"
+    ],
+    "rendererKey": "imagine-card",
+    "localAssetId": "nature",
+    "canPlayMuted": true
+  },
+  {
+    "id": "imagine-refresh-nature-2",
+    "group": "imagine",
+    "title": "조약돌이 매일 밤 자리를 바꾼다면 아침에 어떤 무늬를 만들까?",
+    "environment": "any",
+    "evidenceIds": [
+      "R08"
+    ],
+    "rendererKey": "imagine-card",
+    "localAssetId": "nature",
+    "canPlayMuted": true
+  },
+  {
+    "id": "imagine-refresh-nature-3",
+    "group": "imagine",
+    "title": "나무 그림자로 문장을 쓸 수 있다면 바람은 어떤 글자를 쓸까?",
+    "environment": "any",
+    "evidenceIds": [
+      "R08"
+    ],
+    "rendererKey": "imagine-card",
+    "localAssetId": "nature",
+    "canPlayMuted": true
+  },
+  {
+    "id": "imagine-refresh-nature-4",
+    "group": "imagine",
+    "title": "안개가 걷힐 때마다 속에서 작은 섬이 떠오른다면?",
+    "environment": "any",
+    "evidenceIds": [
+      "R08"
+    ],
+    "rendererKey": "imagine-card",
+    "localAssetId": "nature",
+    "canPlayMuted": true
   }
 ]

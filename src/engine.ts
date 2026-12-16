@@ -1,3 +1,4 @@
+import { createSlowToy } from './slowToys';
 import { createTouchToy } from './touchToys';
 import { createSurface } from './surfaces';
 // Original Canvas2D implementations. All state is ephemeral; no telemetry or persistence.
@@ -52,7 +53,8 @@ export function createEngine(canvas: HTMLCanvasElement, key: string, reduced: bo
         canvas.height = Math.round(h * d);
         c.setTransform(d, 0, 0, d, 0, 0);
         if (w > 0 && h > 0 && (id === 'fluid' || id === 'ripple')) surface = createSurface(id, w, h);
-        if (id === "weave" || id === "tiles") touchToy = createTouchToy(id, w, h);
+        if (id === 'weave' || id === 'tiles') touchToy = createTouchToy(id, w, h);
+        if (id === 'garden' || id === 'connect' || id === 'windmills') touchToy = createSlowToy(id, w, h);
         particles = [];
         rings = [];
         marks = [];
