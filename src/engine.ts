@@ -1,3 +1,4 @@
+import { createTouchToy } from './touchToys';
 import { createSurface } from './surfaces';
 // Original Canvas2D implementations. All state is ephemeral; no telemetry or persistence.
 export type Point = {
@@ -41,6 +42,7 @@ export function createEngine(canvas: HTMLCanvasElement, key: string, reduced: bo
     const particle = (x: number, y: number, r = 2): Particle => ({ x, y, ox: x, oy: y, vx: 0, vy: 0, r, color: colors[Math.floor(Math.random() * colors.length)], life: 1 });
     const orbits = new WeakMap<Particle, Point[]>();
     let surface: ReturnType<typeof createSurface> | undefined;
+    let touchToy: ReturnType<typeof createTouchToy> | undefined;
     function setup() {
         const rect = canvas.getBoundingClientRect();
         w = rect.width;
@@ -50,6 +52,7 @@ export function createEngine(canvas: HTMLCanvasElement, key: string, reduced: bo
         canvas.height = Math.round(h * d);
         c.setTransform(d, 0, 0, d, 0, 0);
         if (w > 0 && h > 0 && (id === 'fluid' || id === 'ripple')) surface = createSurface(id, w, h);
+        if (id === "weave" || id === "tiles") touchToy = createTouchToy(id, w, h);
         particles = [];
         rings = [];
         marks = [];
@@ -174,7 +177,7 @@ export function createEngine(canvas: HTMLCanvasElement, key: string, reduced: bo
             q.vx = (p.x - w / 2) * .02 + 1;
             particles.push(q);
         }
-        interact();
+        interact(true);
         draw(1);
     }
     function move(e: PointerEvent) { if (!down || !e.isPrimary)
@@ -205,7 +208,8 @@ export function createEngine(canvas: HTMLCanvasElement, key: string, reduced: bo
         if (reduced)
             draw(0);
     }
-    function interact() {
+    function interact(first = false) {
+        touchToy?.touch(p, first);
         if (['vanish', 'kaleido'].includes(id)) {
             marks.push({ a: { ...prev }, b: { ...p }, life: 1, color: colors[Math.floor((t * .15) % colors.length)] });
             if (marks.length > 1800)
@@ -257,7 +261,9 @@ export function createEngine(canvas: HTMLCanvasElement, key: string, reduced: bo
         const dark = ['particles', 'fluid', 'boids', 'orbit', 'aurora', 'stars', 'tone', 'kaleido', 'crystal'].includes(id);
         c.fillStyle = dark ? '#172729' : '#ecece2';
         c.fillRect(0, 0, w, h);
-        if (surface) {
+        if (touchToy) {
+            touchToy.draw(c, dt);
+        } else if (surface) {
             surface.render(c, dt, t);
         } else if (id === 'particles') {
             const radius = Math.min(w * .41, h * .32);

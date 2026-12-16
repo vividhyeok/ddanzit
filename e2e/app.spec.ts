@@ -7,6 +7,7 @@ async function openActivity(page: Page, id: string) {
     const itemRoll = (pool.findIndex(a => a.id === id) + .3) / pool.length;
     await page.addInitScript(({ groupRoll, itemRoll }) => { let i = 0, state = 617; Math.random = () => { if (i++ < 4)
         return i % 2 ? groupRoll : itemRoll; state = (state * 1664525 + 1013904223) >>> 0; return state / 4294967296; }; }, { groupRoll, itemRoll });
+    if (page.url().startsWith('http')) await page.evaluate(() => sessionStorage.removeItem('ddanjit.recent.v1'));
     await page.goto('/');
     await expect(page.locator('[data-activity]')).toHaveAttribute('data-activity', id);
 }
@@ -133,4 +134,19 @@ test('모바일 세 크기·데스크톱·확대·저장소 차단', async ({ pa
     await page.setViewportSize({ width: 390, height: 844 });
     await page.evaluate(() => document.documentElement.style.fontSize = '200%');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('같은 탭을 새로고침해도 최근 활동은 다시 나오지 않는다', async ({ page }) => {
+    const seen = new Set<string>();
+    await page.addInitScript(() => { Math.random = () => .12; });
+    await page.goto('/');
+    for (let i = 0; i < 8; i++) {
+        const activity = page.locator('[data-activity]');
+        await expect(activity).toBeVisible();
+        const id = (await activity.getAttribute('data-activity'))!;
+        expect(seen.has(id)).toBe(false);
+        seen.add(id);
+        await page.waitForFunction(id => JSON.parse(sessionStorage.getItem('ddanjit.recent.v1') || '[]').includes(id), id);
+        await page.reload();
+    }
 });

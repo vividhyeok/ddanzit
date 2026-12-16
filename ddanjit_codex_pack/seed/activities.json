@@ -128,7 +128,7 @@
   {
     "id": "mission-010",
     "group": "mission",
-    "title": "안전한 길에서 나무 그림자 따라 잠깐 걷기.",
+    "title": "길에서 나무 그림자 따라 잠깐 걷기.",
     "environment": "outdoor",
     "evidenceIds": [
       "R05",
@@ -254,7 +254,7 @@
   {
     "id": "mission-019",
     "group": "mission",
-    "title": "안전한 곳에서 저녁 하늘 바라보기.",
+    "title": "저녁 하늘 바라보기.",
     "environment": "outdoor",
     "evidenceIds": [
       "R05",
@@ -295,7 +295,7 @@
   {
     "id": "mission-022",
     "group": "mission",
-    "title": "평소 지나치던 안전한 골목 한번 걸어보기.",
+    "title": "평소 지나치던 골목 한번 걸어보기.",
     "environment": "outdoor",
     "evidenceIds": [
       "R01",
@@ -360,7 +360,7 @@
   {
     "id": "mission-027",
     "group": "mission",
-    "title": "벤치가 있는 안전한 곳까지 걸어보기.",
+    "title": "벤치가 있는 곳까지 걸어보기.",
     "environment": "outdoor",
     "evidenceIds": [
       "R01",
@@ -399,7 +399,7 @@
   {
     "id": "mission-030",
     "group": "mission",
-    "title": "집 근처 안전한 곳에서 잠깐 바깥 공기 느끼기.",
+    "title": "집 근처 잠깐 바깥 공기 느끼기.",
     "environment": "outdoor",
     "evidenceIds": [
       "R01",
@@ -1782,6 +1782,534 @@
     ],
     "rendererKey": "imagine-card",
     "localAssetId": "language",
+    "canPlayMuted": true
+  },
+  {
+    "id": "mission-fabric-1",
+    "group": "mission",
+    "title": "옷소매를 뒤집어 박음질 보기.",
+    "environment": "any",
+    "evidenceIds": [
+      "R10"
+    ],
+    "rendererKey": "mission-card",
+    "localAssetId": "fabric",
+    "canPlayMuted": true
+  },
+  {
+    "id": "mission-fabric-2",
+    "group": "mission",
+    "title": "천을 접어 가장자리에 생기는 선 따라가기.",
+    "environment": "any",
+    "evidenceIds": [
+      "R10"
+    ],
+    "rendererKey": "mission-card",
+    "localAssetId": "fabric",
+    "canPlayMuted": true
+  },
+  {
+    "id": "mission-fabric-3",
+    "group": "mission",
+    "title": "쿠션을 뒤집어 무늬의 방향 살피기.",
+    "environment": "any",
+    "evidenceIds": [
+      "R10"
+    ],
+    "rendererKey": "mission-card",
+    "localAssetId": "fabric",
+    "canPlayMuted": true
+  },
+  {
+    "id": "mission-fabric-4",
+    "group": "mission",
+    "title": "두 가지 천을 손등에 차례로 대보기.",
+    "environment": "any",
+    "evidenceIds": [
+      "R10"
+    ],
+    "rendererKey": "mission-card",
+    "localAssetId": "fabric",
+    "canPlayMuted": true
+  },
+  {
+    "id": "mission-fabric-5",
+    "group": "mission",
+    "title": "직물에서 얇은 실 한 가닥 찾아보기.",
+    "environment": "any",
+    "evidenceIds": [
+      "R10"
+    ],
+    "rendererKey": "mission-card",
+    "localAssetId": "fabric",
+    "canPlayMuted": true
+  },
+  {
+    "id": "mission-fabric-6",
+    "group": "mission",
+    "title": "단추나 지퍼에서 가장 작은 홈 찾기.",
+    "environment": "any",
+    "evidenceIds": [
+      "R10"
+    ],
+    "rendererKey": "mission-card",
+    "localAssetId": "fabric",
+    "canPlayMuted": true
+  },
+  {
+    "id": "mission-fabric-7",
+    "group": "mission",
+    "title": "수건 모서리 네 개를 한 손에 모아보기.",
+    "environment": "any",
+    "evidenceIds": [
+      "R10"
+    ],
+    "rendererKey": "mission-card",
+    "localAssetId": "fabric",
+    "canPlayMuted": true
+  },
+  {
+    "id": "mission-shadow-1",
+    "group": "mission",
+    "title": "손가락으로 벽에 꼬리가 긴 그림자 만들기.",
+    "environment": "any",
+    "evidenceIds": [
+      "R10"
+    ],
+    "rendererKey": "mission-card",
+    "localAssetId": "shadow",
+    "canPlayMuted": true
+  },
+  {
+    "id": "mission-shadow-2",
+    "group": "mission",
+    "title": "두 사물의 그림자가 만나게 놓기.",
+    "environment": "any",
+    "evidenceIds": [
+      "R10"
+    ],
+    "rendererKey": "mission-card",
+    "localAssetId": "shadow",
+    "canPlayMuted": true
+  },
+  {
+    "id": "mission-shadow-3",
+    "group": "mission",
+    "title": "책을 세워 바닥에 비스듬한 그늘 만들기.",
+    "environment": "any",
+    "evidenceIds": [
+      "R10"
+    ],
+    "rendererKey": "mission-card",
+    "localAssetId": "shadow",
+    "canPlayMuted": true
+  },
+  {
+    "id": "mission-shadow-4",
+    "group": "mission",
+    "title": "투명 컵을 돌려 빛이 맺히는 방향 찾기.",
+    "environment": "any",
+    "evidenceIds": [
+      "R10"
+    ],
+    "rendererKey": "mission-card",
+    "localAssetId": "shadow",
+    "canPlayMuted": true
+  },
+  {
+    "id": "mission-shadow-5",
+    "group": "mission",
+    "title": "커튼의 밝은 쪽을 따라 시선을 위로 옮기기.",
+    "environment": "any",
+    "evidenceIds": [
+      "R10"
+    ],
+    "rendererKey": "mission-card",
+    "localAssetId": "shadow",
+    "canPlayMuted": true
+  },
+  {
+    "id": "mission-shadow-6",
+    "group": "mission",
+    "title": "창틀 그림자가 만든 사각형에 물건 놓기.",
+    "environment": "any",
+    "evidenceIds": [
+      "R10"
+    ],
+    "rendererKey": "mission-card",
+    "localAssetId": "shadow",
+    "canPlayMuted": true
+  },
+  {
+    "id": "mission-shadow-7",
+    "group": "mission",
+    "title": "손바닥 그림자를 손바닥보다 크게 만들기.",
+    "environment": "any",
+    "evidenceIds": [
+      "R10"
+    ],
+    "rendererKey": "mission-card",
+    "localAssetId": "shadow",
+    "canPlayMuted": true
+  },
+  {
+    "id": "mission-balance-1",
+    "group": "mission",
+    "title": "사물을 색이 진한 순서대로 늘어놓기.",
+    "environment": "any",
+    "evidenceIds": [
+      "R10"
+    ],
+    "rendererKey": "mission-card",
+    "localAssetId": "balance",
+    "canPlayMuted": true
+  },
+  {
+    "id": "mission-balance-2",
+    "group": "mission",
+    "title": "뚜껑 하나를 탁자에서 팽이처럼 돌리기.",
+    "environment": "any",
+    "evidenceIds": [
+      "R10"
+    ],
+    "rendererKey": "mission-card",
+    "localAssetId": "balance",
+    "canPlayMuted": true
+  },
+  {
+    "id": "mission-balance-3",
+    "group": "mission",
+    "title": "두 사물 사이 빈 공간을 손가락으로 재보기.",
+    "environment": "any",
+    "evidenceIds": [
+      "R10"
+    ],
+    "rendererKey": "mission-card",
+    "localAssetId": "balance",
+    "canPlayMuted": true
+  },
+  {
+    "id": "mission-balance-4",
+    "group": "mission",
+    "title": "책과 연필로 작은 다리 만들기.",
+    "environment": "any",
+    "evidenceIds": [
+      "R10"
+    ],
+    "rendererKey": "mission-card",
+    "localAssetId": "balance",
+    "canPlayMuted": true
+  },
+  {
+    "id": "mission-balance-5",
+    "group": "mission",
+    "title": "탁자 가장자리와 평행하게 물건 놓기.",
+    "environment": "any",
+    "evidenceIds": [
+      "R10"
+    ],
+    "rendererKey": "mission-card",
+    "localAssetId": "balance",
+    "canPlayMuted": true
+  },
+  {
+    "id": "mission-balance-6",
+    "group": "mission",
+    "title": "연필을 손가락 위에 얹어 중심점 찾기.",
+    "environment": "any",
+    "evidenceIds": [
+      "R10"
+    ],
+    "rendererKey": "mission-card",
+    "localAssetId": "balance",
+    "canPlayMuted": true
+  },
+  {
+    "id": "mission-balance-7",
+    "group": "mission",
+    "title": "납작한 물건을 쌓아 옆에서 윤곽 보기.",
+    "environment": "any",
+    "evidenceIds": [
+      "R10"
+    ],
+    "rendererKey": "mission-card",
+    "localAssetId": "balance",
+    "canPlayMuted": true
+  },
+  {
+    "id": "mission-kitchen-1",
+    "group": "mission",
+    "title": "빈 컵 두 개를 두드려 소리 비교하기.",
+    "environment": "any",
+    "evidenceIds": [
+      "R10"
+    ],
+    "rendererKey": "mission-card",
+    "localAssetId": "kitchen",
+    "canPlayMuted": true
+  },
+  {
+    "id": "mission-kitchen-2",
+    "group": "mission",
+    "title": "숟가락을 기울여 비친 모습 살펴보기.",
+    "environment": "any",
+    "evidenceIds": [
+      "R10"
+    ],
+    "rendererKey": "mission-card",
+    "localAssetId": "kitchen",
+    "canPlayMuted": true
+  },
+  {
+    "id": "mission-kitchen-3",
+    "group": "mission",
+    "title": "컵 바닥 둘레를 종이 위에 그려보기.",
+    "environment": "any",
+    "evidenceIds": [
+      "R10"
+    ],
+    "rendererKey": "mission-card",
+    "localAssetId": "kitchen",
+    "canPlayMuted": true
+  },
+  {
+    "id": "mission-kitchen-4",
+    "group": "mission",
+    "title": "접시 위에 작은 물건을 한쪽으로 모으기.",
+    "environment": "any",
+    "evidenceIds": [
+      "R10"
+    ],
+    "rendererKey": "mission-card",
+    "localAssetId": "kitchen",
+    "canPlayMuted": true
+  },
+  {
+    "id": "mission-kitchen-5",
+    "group": "mission",
+    "title": "냉장고 자석 두 개를 가까이 대보기.",
+    "environment": "any",
+    "evidenceIds": [
+      "R10"
+    ],
+    "rendererKey": "mission-card",
+    "localAssetId": "kitchen",
+    "canPlayMuted": true
+  },
+  {
+    "id": "mission-kitchen-6",
+    "group": "mission",
+    "title": "차가운 컵에 맺힌 물방울 보기.",
+    "environment": "any",
+    "evidenceIds": [
+      "R10"
+    ],
+    "rendererKey": "mission-card",
+    "localAssetId": "kitchen",
+    "canPlayMuted": true
+  },
+  {
+    "id": "mission-kitchen-7",
+    "group": "mission",
+    "title": "껍질 있는 과일을 손에서 천천히 굴려보기.",
+    "environment": "any",
+    "evidenceIds": [
+      "R10"
+    ],
+    "rendererKey": "mission-card",
+    "localAssetId": "kitchen",
+    "canPlayMuted": true
+  },
+  {
+    "id": "imagine-threshold-1",
+    "group": "imagine",
+    "title": "문틈 너머에서 계절이 하나씩 바뀐다면?",
+    "environment": "any",
+    "evidenceIds": [
+      "R08"
+    ],
+    "rendererKey": "imagine-card",
+    "localAssetId": "threshold",
+    "canPlayMuted": true
+  },
+  {
+    "id": "imagine-threshold-2",
+    "group": "imagine",
+    "title": "창문으로 바람의 색이 보인다면?",
+    "environment": "any",
+    "evidenceIds": [
+      "R08"
+    ],
+    "rendererKey": "imagine-card",
+    "localAssetId": "threshold",
+    "canPlayMuted": true
+  },
+  {
+    "id": "imagine-threshold-3",
+    "group": "imagine",
+    "title": "풀잎 끝에서만 열리는 문이라면?",
+    "environment": "any",
+    "evidenceIds": [
+      "R08"
+    ],
+    "rendererKey": "imagine-card",
+    "localAssetId": "threshold",
+    "canPlayMuted": true
+  },
+  {
+    "id": "imagine-threshold-4",
+    "group": "imagine",
+    "title": "문턱을 넘을 때 신발이 종이 새로 변한다면?",
+    "environment": "any",
+    "evidenceIds": [
+      "R08"
+    ],
+    "rendererKey": "imagine-card",
+    "localAssetId": "threshold",
+    "canPlayMuted": true
+  },
+  {
+    "id": "imagine-threshold-5",
+    "group": "imagine",
+    "title": "계단 한 칸마다 다른 날씨가 있다면?",
+    "environment": "any",
+    "evidenceIds": [
+      "R08"
+    ],
+    "rendererKey": "imagine-card",
+    "localAssetId": "threshold",
+    "canPlayMuted": true
+  },
+  {
+    "id": "imagine-threshold-6",
+    "group": "imagine",
+    "title": "복도 끝에 항상 다른 노을이 놓인다면?",
+    "environment": "any",
+    "evidenceIds": [
+      "R08"
+    ],
+    "rendererKey": "imagine-card",
+    "localAssetId": "threshold",
+    "canPlayMuted": true
+  },
+  {
+    "id": "imagine-threshold-7",
+    "group": "imagine",
+    "title": "문손잡이를 돌리면 천장이 물결친다면?",
+    "environment": "any",
+    "evidenceIds": [
+      "R08"
+    ],
+    "rendererKey": "imagine-card",
+    "localAssetId": "threshold",
+    "canPlayMuted": true
+  },
+  {
+    "id": "imagine-threshold-8",
+    "group": "imagine",
+    "title": "발밑 그림자가 어디로든 통하는 창이라면?",
+    "environment": "any",
+    "evidenceIds": [
+      "R08"
+    ],
+    "rendererKey": "imagine-card",
+    "localAssetId": "threshold",
+    "canPlayMuted": true
+  },
+  {
+    "id": "imagine-workshop-1",
+    "group": "imagine",
+    "title": "종이의 구김을 음악으로 읽는 기계는 어떤 소리를 낼까?",
+    "environment": "any",
+    "evidenceIds": [
+      "R08"
+    ],
+    "rendererKey": "imagine-card",
+    "localAssetId": "workshop",
+    "canPlayMuted": true
+  },
+  {
+    "id": "imagine-workshop-2",
+    "group": "imagine",
+    "title": "바람이 불 때만 돌아가는 연필깎이는 무슨 모양일까?",
+    "environment": "any",
+    "evidenceIds": [
+      "R08"
+    ],
+    "rendererKey": "imagine-card",
+    "localAssetId": "workshop",
+    "canPlayMuted": true
+  },
+  {
+    "id": "imagine-workshop-3",
+    "group": "imagine",
+    "title": "빗방울을 크기순으로 진열하는 작업실은 어떻게 생겼을까?",
+    "environment": "any",
+    "evidenceIds": [
+      "R08"
+    ],
+    "rendererKey": "imagine-card",
+    "localAssetId": "workshop",
+    "canPlayMuted": true
+  },
+  {
+    "id": "imagine-workshop-4",
+    "group": "imagine",
+    "title": "햇빛을 이어 붙이는 바늘은 어떤 재료로 만들까?",
+    "environment": "any",
+    "evidenceIds": [
+      "R08"
+    ],
+    "rendererKey": "imagine-card",
+    "localAssetId": "workshop",
+    "canPlayMuted": true
+  },
+  {
+    "id": "imagine-workshop-5",
+    "group": "imagine",
+    "title": "공중에 선을 그리는 연필이 있다면 무엇을 그릴까?",
+    "environment": "any",
+    "evidenceIds": [
+      "R08"
+    ],
+    "rendererKey": "imagine-card",
+    "localAssetId": "workshop",
+    "canPlayMuted": true
+  },
+  {
+    "id": "imagine-workshop-6",
+    "group": "imagine",
+    "title": "소리를 천처럼 접어 보관하면 어떤 무늬가 생길까?",
+    "environment": "any",
+    "evidenceIds": [
+      "R08"
+    ],
+    "rendererKey": "imagine-card",
+    "localAssetId": "workshop",
+    "canPlayMuted": true
+  },
+  {
+    "id": "imagine-workshop-7",
+    "group": "imagine",
+    "title": "책갈피가 페이지마다 다른 냄새를 모은다면?",
+    "environment": "any",
+    "evidenceIds": [
+      "R08"
+    ],
+    "rendererKey": "imagine-card",
+    "localAssetId": "workshop",
+    "canPlayMuted": true
+  },
+  {
+    "id": "imagine-workshop-8",
+    "group": "imagine",
+    "title": "자석으로 조립하는 구름은 어떤 조각으로 이루어져 있을까?",
+    "environment": "any",
+    "evidenceIds": [
+      "R08"
+    ],
+    "rendererKey": "imagine-card",
+    "localAssetId": "workshop",
     "canPlayMuted": true
   }
 ]
