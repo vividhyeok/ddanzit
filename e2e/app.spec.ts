@@ -150,3 +150,16 @@ test('같은 탭을 새로고침해도 최근 활동은 다시 나오지 않는�
         await page.reload();
     }
 });
+
+test('모바일 화면 아래에서 다음 활동을 한 번에 연다', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await openActivity(page, 'toy-particles');
+    const next = page.getByRole('button', { name: '다른 딴짓' });
+    await expect(next).toBeInViewport();
+    const box = (await next.boundingBox())!;
+    expect(box.y).toBeGreaterThan(500);
+    expect(box.height).toBeGreaterThanOrEqual(48);
+    await next.click();
+    await expect(page.locator('[data-activity]')).not.toHaveAttribute('data-activity', 'toy-particles');
+    await expect(next).toBeFocused();
+});
